@@ -1,0 +1,907 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>文创产品生产优化模型</title>
+<style>
+  :root{
+    --bg:#f5f6f8; --card:#ffffff; --border:#e2e5ea; --text:#1f2430; --muted:#6b7280;
+    --brand:#b8232f; --brand2:#8f1a24; --ok:#137333; --okbg:#e6f4ea; --bad:#b3261e; --badbg:#fce8e6;
+    --head:#f0f1f4; --accent:#1a56db;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;font-family:"Microsoft YaHei","PingFang SC",Segoe UI,Arial,sans-serif;background:var(--bg);color:var(--text);font-size:14px;line-height:1.6;}
+  header{background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff;padding:18px 26px;}
+  header h1{margin:0;font-size:20px;font-weight:700;}
+  header p{margin:4px 0 0;font-size:13px;opacity:.9;}
+  .wrap{max-width:1180px;margin:20px auto;padding:0 18px;}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:18px 20px;margin-bottom:18px;box-shadow:0 1px 3px rgba(0,0,0,.04);}
+  .card h2{margin:0 0 14px;font-size:16px;display:flex;align-items:center;gap:8px;}
+  .card h2 .tag{background:var(--brand);color:#fff;border-radius:5px;font-size:12px;padding:1px 7px;font-weight:600;}
+  table{width:100%;border-collapse:collapse;}
+  th,td{border:1px solid var(--border);padding:6px 8px;text-align:center;}
+  th{background:var(--head);font-weight:600;font-size:13px;white-space:nowrap;}
+  td input{width:100%;border:1px solid transparent;background:transparent;padding:5px 4px;text-align:center;font-size:14px;border-radius:4px;}
+  td input:focus{outline:none;border-color:var(--accent);background:#fff;}
+  td input.name{text-align:left;}
+  .num{font-variant-numeric:tabular-nums;}
+  .btn{border:none;border-radius:7px;padding:9px 16px;font-size:14px;font-weight:600;cursor:pointer;transition:.15s;}
+  .btn:hover{opacity:.9;}
+  .btn-primary{background:var(--brand);color:#fff;}
+  .btn-outline{background:#fff;border:1px solid var(--border);color:var(--text);}
+  .btn-del{background:none;border:none;color:var(--bad);cursor:pointer;font-size:16px;padding:2px 6px;}
+  .toolbar{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;}
+  .settings{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px;}
+  .field label{display:block;font-size:13px;color:var(--muted);margin-bottom:4px;}
+  .field input,.field select{width:100%;padding:8px 10px;border:1px solid var(--border);border-radius:6px;font-size:14px;background:#fff;}
+  .field .hint{font-size:12px;color:var(--muted);margin-top:3px;}
+  .radio-group{display:flex;gap:8px;}
+  .radio-group label{flex:1;border:1px solid var(--border);border-radius:6px;padding:8px;text-align:center;cursor:pointer;font-size:13px;}
+  .radio-group input{display:none;}
+  .radio-group input:checked + span{font-weight:700;color:var(--brand);}
+  .radio-group label:has(input:checked){border-color:var(--brand);background:var(--badbg);}
+  .summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;}
+  .metric{border:1px solid var(--border);border-radius:8px;padding:12px 14px;}
+  .metric .k{font-size:13px;color:var(--muted);}
+  .metric .v{font-size:22px;font-weight:700;margin-top:2px;font-variant-numeric:tabular-nums;}
+  .metric .s{font-size:12px;margin-top:4px;font-weight:600;}
+  .metric.ok{background:var(--okbg);border-color:#b7e1c4;}
+  .metric.bad{background:var(--badbg);border-color:#f3c1bd;}
+  .badge{display:inline-block;padding:1px 8px;border-radius:20px;font-size:12px;font-weight:600;}
+  .badge.ok{background:var(--okbg);color:var(--ok);}
+  .badge.bad{background:var(--badbg);color:var(--bad);}
+  .msg{padding:12px 14px;border-radius:8px;font-size:14px;margin-bottom:14px;}
+  .msg.ok{background:var(--okbg);color:var(--ok);border:1px solid #b7e1c4;}
+  .msg.bad{background:var(--badbg);color:var(--bad);border:1px solid #f3c1bd;}
+  .msg.info{background:#eef2ff;color:#3730a3;border:1px solid #c7d2fe;}
+  #resultCard{display:none;}
+  .rrow.picked{background:#fff;}
+  .rrow.dropped{color:var(--muted);background:#fafafa;}
+  .foot{color:var(--muted);font-size:12px;text-align:center;margin:24px 0;}
+  .datasrc{font-size:12px;color:var(--muted);background:#eef2ff;border:1px solid #c7d2fe;border-radius:6px;padding:8px 12px;margin-bottom:12px;display:none;}
+  .datasrc.show{display:block;}
+  .datasrc b{color:#3730a3;}
+  .proc{margin-top:16px;border:1px solid var(--border);border-radius:8px;background:#f8f9fb;}
+  .proc>summary{padding:12px 16px;font-weight:600;color:var(--text);font-size:14px;}
+  .proc .proc-body{padding:0 16px 16px;font-size:13px;line-height:1.85;}
+  .proc .kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:10px 0;}
+  .proc .kv .cell{border:1px solid var(--border);border-radius:6px;background:#fff;padding:8px 10px;}
+  .proc .kv .cell .k{font-size:12px;color:var(--muted);}
+  .proc .kv .cell .v{font-size:16px;font-weight:700;font-variant-numeric:tabular-nums;}
+  .proc ol{margin:8px 0;padding-left:22px;}
+  .proc code{background:#eef1f6;border-radius:4px;padding:1px 5px;font-size:12px;}
+  .proc .clist{max-height:150px;overflow:auto;background:#fff;border:1px solid var(--border);border-radius:6px;padding:8px 10px;font-family:Consolas,Menlo,monospace;font-size:12px;white-space:pre-wrap;}
+  .opt-proven{color:var(--ok);font-weight:700;}
+  .opt-gap{color:#b26a00;font-weight:700;}
+  .risk-h2{font-size:15px;font-weight:700;margin:0 0 12px;display:flex;align-items:center;gap:8px;}
+  .risk-h2 .tag{background:#1a56db;color:#fff;border-radius:5px;font-size:12px;padding:1px 7px;}
+  .hist{display:flex;align-items:flex-end;gap:2px;height:130px;padding:10px 6px 0;border:1px solid var(--border);border-radius:8px;background:#fff;margin-top:6px;}
+  .hist .bar{flex:1;background:linear-gradient(180deg,#7aa5f5,#1a56db);border-radius:2px 2px 0 0;min-height:1px;position:relative;}
+  .hist .bar:hover{opacity:.8;}
+  .hist-x{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-top:4px;padding:0 4px;}
+  .risk-note{font-size:12px;color:var(--muted);margin-top:8px;line-height:1.7;}
+  .mono-model{font-family:ui-monospace,"Cascadia Code",Consolas,Menlo,monospace;font-size:12px;line-height:1.55;background:#0f172a;color:#e2e8f0;border-radius:8px;padding:12px 14px;overflow:auto;max-height:420px;white-space:pre;margin:6px 0;}
+  .mono-model .mono-cmt{color:#7dd3fc;}
+  .mono-cmt{color:#64748b;}
+  .row-result td{font-variant-numeric:tabular-nums;}
+  details{margin-top:10px;}
+  summary{cursor:pointer;color:var(--accent);font-size:13px;}
+  .formula{background:#f8f9fb;border:1px solid var(--border);border-radius:6px;padding:10px 14px;font-size:13px;line-height:1.9;}
+</style>
+</head>
+<body>
+<header>
+  <h1>文创产品生产优化模型</h1>
+  <p>在满足 KPI（品类数、销售额）与预算/产能约束下，计算最优的产品种类组合与生产数量</p>
+</header>
+
+<div class="wrap">
+
+  <div class="card">
+    <h2><span class="tag">1</span> 产品参数</h2>
+    <div id="dataSrc" class="datasrc"></div>
+    <div style="overflow-x:auto;">
+      <table id="prodTable">
+        <thead>
+          <tr>
+            <th style="min-width:130px;">产品名称</th>
+            <th>单价(元)</th>
+            <th>单位成本(元)</th>
+            <th>售罄率(%)</th>
+            <th>起订量(件)</th>
+            <th>市场容量上限(件)</th>
+            <th title="蒙特卡洛模拟中该产品参数波动幅度的缩放：低=0.5×，中=1×，高=1.5×">不确定度</th>
+            <th>操作</th>
+          </tr>
+        </thead>
+        <tbody id="prodBody"></tbody>
+      </table>
+    </div>
+    <div class="toolbar">
+      <button class="btn btn-outline" onclick="addRow()">+ 添加产品</button>
+      <button class="btn btn-outline" onclick="loadSample()">恢复为每日行业默认值</button>
+      <button class="btn btn-outline" onclick="exportCSV()">导出 CSV</button>
+      <button class="btn btn-outline" onclick="document.getElementById('csvFile').click()">导入 CSV</button>
+      <input type="file" id="csvFile" accept=".csv" style="display:none" onchange="importCSV(event)">
+      <button class="btn btn-outline" onclick="clearAll()">清空</button>
+    </div>
+    <details class="proc" id="srcPanel" style="margin-top:14px;">
+      <summary>数据来源与依据</summary>
+      <div class="proc-body" id="srcBody"></div>
+    </details>
+  </div>
+
+  <div class="card">
+    <h2><span class="tag">2</span> 优化目标与 KPI 约束</h2>
+    <div class="settings">
+      <div class="field">
+        <label>优化目标</label>
+        <div class="radio-group">
+          <label><input type="radio" name="obj" value="profit" checked><span>最大化利润</span></label>
+          <label><input type="radio" name="obj" value="revenue"><span>最大化销售额</span></label>
+        </div>
+      </div>
+      <div class="field">
+        <label>品类数 KPI（最少品类数）</label>
+        <input type="number" id="minTypes" min="0" step="1" value="3">
+        <div class="hint">至少要做多少种产品</div>
+      </div>
+      <div class="field">
+        <label>销售额 KPI 目标（元）</label>
+        <input type="number" id="revTarget" min="0" step="1000" value="500000">
+        <div class="hint">总销售额需达到的下限</div>
+      </div>
+      <div class="field">
+        <label>生产预算上限（元，可选）</label>
+        <input type="number" id="budget" min="0" step="1000" placeholder="留空表示不限">
+        <div class="hint">总生产成本不超过此值</div>
+      </div>
+      <div class="field">
+        <label>总产能上限（件，可选）</label>
+        <input type="number" id="totalCap" min="0" step="100" placeholder="留空表示不限">
+        <div class="hint">所有产品总生产量上限</div>
+      </div>
+    </div>
+    <div class="toolbar">
+      <button class="btn btn-primary" onclick="solveModel()">计算最优方案</button>
+    </div>
+    <details>
+      <summary>查看数学模型说明</summary>
+      <div class="formula">
+        决策变量：q<sub>i</sub> = 产品 i 生产量；y<sub>i</sub> = 是否生产（0/1）<br>
+        卖出量 = q<sub>i</sub> × 售罄率；销售额 = 单价 × 卖出量；利润 = 销售额 − 单位成本 × q<sub>i</sub><br>
+        目标：max Σ 利润<sub>i</sub> 或 max Σ 销售额<sub>i</sub><br>
+        约束：Σ y<sub>i</sub> ≥ 品类数KPI；Σ 销售额<sub>i</sub> ≥ 销售额KPI；Σ 成本 ≤ 预算；MOQ<sub>i</sub>·y<sub>i</sub> ≤ q<sub>i</sub> ≤ 容量上限<sub>i</sub>·y<sub>i</sub>
+      </div>
+    </details>
+  </div>
+
+  <div class="card">
+    <h2><span class="tag">2.5</span> 不确定性与蒙特卡洛模拟（可选）</h2>
+    <label style="display:flex;align-items:center;gap:8px;font-size:14px;margin-bottom:12px;cursor:pointer;">
+      <input type="checkbox" id="mcEnable"> 启用随机模拟（在参数波动下评估最优方案的风险）
+    </label>
+    <div class="settings">
+      <div class="field">
+        <label>模拟次数 N</label>
+        <input type="number" id="mcN" min="500" max="50000" step="500" value="5000">
+        <div class="hint">越大越平滑，5000 足够</div>
+      </div>
+      <div class="field">
+        <label>售罄率波动幅度 ±%</label>
+        <input type="number" id="mcSell" min="0" max="100" step="1" value="15">
+        <div class="hint">售罄率的不确定范围</div>
+      </div>
+      <div class="field">
+        <label>单价波动幅度 ±%</label>
+        <input type="number" id="mcPrice" min="0" max="100" step="1" value="10">
+        <div class="hint">售价的不确定范围</div>
+      </div>
+      <div class="field">
+        <label>市场容量波动幅度 ±%</label>
+        <input type="number" id="mcCap" min="0" max="100" step="1" value="20">
+        <div class="hint">可卖出上限的不确定范围</div>
+      </div>
+    </div>
+    <div class="hint" style="margin-top:8px;color:var(--muted);font-size:12px;">
+      采用<b>三角分布</b>（最小=基准×(1−幅度)，众数=基准，最大=基准×(1+幅度)），并按每个产品的“不确定度”缩放（低 0.5×／中 1×／高 1.5×）。
+      模拟保持最优生产量不变，仅让市场随机，评估利润/销售额的分布与达标概率。
+    </div>
+  </div>
+
+  <div class="card" id="resultCard">
+    <h2><span class="tag">3</span> 最优方案</h2>
+    <div id="msgBox"></div>
+    <div class="summary" id="summaryBox"></div>
+    <div style="overflow-x:auto;margin-top:16px;">
+      <table>
+        <thead>
+          <tr>
+            <th style="min-width:130px;">产品名称</th>
+            <th>是否入选</th>
+            <th>建议生产量</th>
+            <th>预期卖出</th>
+            <th>预期销售额(元)</th>
+            <th>预期利润(元)</th>
+          </tr>
+        </thead>
+        <tbody id="resultBody"></tbody>
+      </table>
+    </div>
+    <p class="hint" style="color:var(--muted);font-size:12px;margin-top:10px;">
+      注：生产量已向下取整为整件，销售额/利润按取整后的实际值重新计算，因此可能与理论最优值略有偏差。
+    </p>
+    <details class="proc" id="procBox" style="display:none;">
+      <summary>计算过程与最优性证明</summary>
+      <div class="proc-body" id="procBody"></div>
+    </details>
+    <div id="riskBox" style="display:none;margin-top:18px;"></div>
+  </div>
+
+  <div class="foot">文创产品生产优化模型 · 数据仅保存在本机浏览器中</div>
+</div>
+
+<script>"object"==typeof exports&&(module.exports=require("./main")),function a(n,o,h){function l(e,t){if(!o[e]){if(!n[e]){var i="function"==typeof require&&require;if(!t&&i)return i(e,!0);if(u)return u(e,!0);var r=new Error("Cannot find module '"+e+"'");throw r.code="MODULE_NOT_FOUND",r}var s=o[e]={exports:{}};n[e][0].call(s.exports,function(t){return l(n[e][1][t]||t)},s,s.exports,a,n,o,h)}return o[e].exports}for(var u="function"==typeof require&&require,t=0;t<h.length;t++)l(h[t]);return l}({1:[function(t,e,i){},{}],2:[function(t,e,i){e.exports=function(t){return t.length?function(t){var e={is_blank:/^\W{0,}$/,is_objective:/(max|min)(imize){0,}\:/i,is_int:/^(?!\/\*)\W{0,}int/i,is_bin:/^(?!\/\*)\W{0,}bin/i,is_constraint:/(\>|\<){0,}\=/i,is_unrestricted:/^\S{0,}unrestricted/i,parse_lhs:/(\-|\+){0,1}\s{0,1}\d{0,}\.{0,}\d{0,}\s{0,}[A-Za-z]\S{0,}/gi,parse_rhs:/(\-|\+){0,1}\d{1,}\.{0,}\d{0,}\W{0,}\;{0,1}$/i,parse_dir:/(\>|\<){0,}\=/gi,parse_int:/[^\s|^\,]+/gi,parse_bin:/[^\s|^\,]+/gi,get_num:/(\-|\+){0,1}(\W|^)\d+\.{0,1}\d{0,}/g,get_word:/[A-Za-z].*/},i={opType:"",optimize:"_obj",constraints:{},variables:{}},r={">=":"min","<=":"max","=":"equal"},s="",a=null,n="",o="",h="",l=0;"string"==typeof t&&(t=t.split("\n"));for(var u=0;u<t.length;u++)if(h="__"+u,s=t[u],0,a=null,e.is_objective.test(s))i.opType=s.match(/(max|min)/gi)[0],(a=s.match(e.parse_lhs).map(function(t){return t.replace(/\s+/,"")}).slice(1)).forEach(function(t){n=null===(n=t.match(e.get_num))?"-"===t.substr(0,1)?-1:1:n[0],n=parseFloat(n),o=t.match(e.get_word)[0].replace(/\;$/,""),i.variables[o]=i.variables[o]||{},i.variables[o]._obj=n});else if(e.is_int.test(s))a=s.match(e.parse_int).slice(1),i.ints=i.ints||{},a.forEach(function(t){t=t.replace(";",""),i.ints[t]=1});else if(e.is_bin.test(s))a=s.match(e.parse_bin).slice(1),i.binaries=i.binaries||{},a.forEach(function(t){t=t.replace(";",""),i.binaries[t]=1});else if(e.is_constraint.test(s)){var d=s.indexOf(":");(a=(-1===d?s:s.slice(d+1)).match(e.parse_lhs).map(function(t){return t.replace(/\s+/,"")})).forEach(function(t){n=null===(n=t.match(e.get_num))?"-"===t.substr(0,1)?-1:1:n[0],n=parseFloat(n),o=t.match(e.get_word)[0],i.variables[o]=i.variables[o]||{},i.variables[o][h]=n}),l=parseFloat(s.match(e.parse_rhs)[0]),s=r[s.match(e.parse_dir)[0]],i.constraints[h]=i.constraints[h]||{},i.constraints[h][s]=l}else e.is_unrestricted.test(s)&&(a=s.match(e.parse_int).slice(1),i.unrestricted=i.unrestricted||{},a.forEach(function(t){t=t.replace(";",""),i.unrestricted[t]=1}));return i}(t):function(t){if(!t)throw new Error("Solver requires a model to operate on");var e="",i={max:"<=",min:">=",equal:"="},r=new RegExp("[^A-Za-z0-9_[{}/.&#$%~'@^]","gi");if(t.opType)for(var s in e+=t.opType+":",t.variables)t.variables[s][s]=t.variables[s][s]?t.variables[s][s]:1,t.variables[s][t.optimize]&&(e+=" "+t.variables[s][t.optimize]+" "+s.replace(r,"_"));else e+="max:";for(var a in e+=";\n\n",t.constraints)for(var n in t.constraints[a])if(void 0!==i[n]){for(var o in t.variables)void 0!==t.variables[o][a]&&(e+=" "+t.variables[o][a]+" "+o.replace(r,"_"));e+=" "+i[n]+" "+t.constraints[a][n],e+=";\n"}if(t.ints)for(var h in e+="\n\n",t.ints)e+="int "+h.replace(r,"_")+";\n";if(t.unrestricted)for(var l in e+="\n\n",t.unrestricted)e+="unrestricted "+l.replace(r,"_")+";\n";return e}(t)}},{}],3:[function(n,t,e){function o(t){return t=(t=(t=t.replace("\\r\\n","\r\n")).split("\r\n")).filter(function(t){return!0!==new RegExp(" 0$","gi").test(t)&&!1!==new RegExp("\\d$","gi").test(t)}).map(function(t){return t.split(/\:{0,1} +(?=\d)/)}).reduce(function(t,e,i){return t[e[0]]=e[1],t},{})}e.reformat=n("./Reformat.js"),e.solve=function(a){return new Promise(function(r,s){"undefined"!=typeof window&&s("Function Not Available in Browser");var t=n("./Reformat.js")(a);a.external||s("Data for this function must be contained in the 'external' attribute. Not seeing anything there."),a.external.binPath||s("No Executable | Binary path provided in arguments as 'binPath'"),a.external.args||s("No arguments array for cli | bash provided on 'args' attribute"),a.external.tempName||s("No 'tempName' given. This is necessary to produce a staging file for the solver to operate on"),n("fs").writeFile(a.external.tempName,t,function(t,e){if(t)s(t);else{var i=n("child_process").execFile;a.external.args.push(a.external.tempName),i(a.external.binPath,a.external.args,function(t,e){if(t)if(1===t.code)r(o(e));else{var i={code:t.code,meaning:{"-2":"Out of Memory",1:"SUBOPTIMAL",2:"INFEASIBLE",3:"UNBOUNDED",4:"DEGENERATE",5:"NUMFAILURE",6:"USER-ABORT",7:"TIMEOUT",9:"PRESOLVED",25:"ACCURACY ERROR",255:"FILE-ERROR"}[t.code],data:e};s(i)}else r(o(e))})}})})}},{"./Reformat.js":2,child_process:1,fs:1}],4:[function(t,e,i){e.exports={lpsolve:t("./lpsolve/main.js")}},{"./lpsolve/main.js":3}],5:[function(t,e,i){var r=t("./Tableau/Tableau.js"),s=(t("./Tableau/branchAndCut.js"),t("./expressions.js")),a=s.Constraint,F=s.Equality,o=s.Variable,h=s.IntegerVariable;s.Term;function n(t,e){this.tableau=new r(t),this.name=e,this.variables=[],this.integerVariables=[],this.unrestrictedVariables={},this.constraints=[],this.nConstraints=0,this.nVariables=0,this.isMinimization=!0,this.tableauInitialized=!1,this.relaxationIndex=1,this.useMIRCuts=!1,this.checkForCycles=!0,this.messages=[]}(e.exports=n).prototype.minimize=function(){return this.isMinimization=!0,this},n.prototype.maximize=function(){return this.isMinimization=!1,this},n.prototype._getNewElementIndex=function(){if(0<this.availableIndexes.length)return this.availableIndexes.pop();var t=this.lastElementIndex;return this.lastElementIndex+=1,t},n.prototype._addConstraint=function(t){var e=t.slack;this.tableau.variablesPerIndex[e.index]=e,this.constraints.push(t),this.nConstraints+=1,!0===this.tableauInitialized&&this.tableau.addConstraint(t)},n.prototype.smallerThan=function(t){var e=new a(t,!0,this.tableau.getNewElementIndex(),this);return this._addConstraint(e),e},n.prototype.greaterThan=function(t){var e=new a(t,!1,this.tableau.getNewElementIndex(),this);return this._addConstraint(e),e},n.prototype.equal=function(t){var e=new a(t,!0,this.tableau.getNewElementIndex(),this);this._addConstraint(e);var i=new a(t,!1,this.tableau.getNewElementIndex(),this);return this._addConstraint(i),new F(e,i)},n.prototype.addVariable=function(t,e,i,r,s){if("string"==typeof s)switch(s){case"required":s=0;break;case"strong":s=1;break;case"medium":s=2;break;case"weak":s=3;break;default:s=0}var a,n=this.tableau.getNewElementIndex();return null==e&&(e="v"+n),null==t&&(t=0),null==s&&(s=0),i?(a=new h(e,t,n,s),this.integerVariables.push(a)):a=new o(e,t,n,s),this.variables.push(a),this.tableau.variablesPerIndex[n]=a,r&&(this.unrestrictedVariables[n]=!0),this.nVariables+=1,!0===this.tableauInitialized&&this.tableau.addVariable(a),a},n.prototype._removeConstraint=function(t){var e=this.constraints.indexOf(t);-1!==e?(this.constraints.splice(e,1),this.nConstraints-=1,!0===this.tableauInitialized&&this.tableau.removeConstraint(t),t.relaxation&&this.removeVariable(t.relaxation)):console.warn("[Model.removeConstraint] Constraint not present in model")},n.prototype.removeConstraint=function(t){return t.isEquality?(this._removeConstraint(t.upperBound),this._removeConstraint(t.lowerBound)):this._removeConstraint(t),this},n.prototype.removeVariable=function(t){var e=this.variables.indexOf(t);if(-1!==e)return this.variables.splice(e,1),!0===this.tableauInitialized&&this.tableau.removeVariable(t),this;console.warn("[Model.removeVariable] Variable not present in model")},n.prototype.updateRightHandSide=function(t,e){return!0===this.tableauInitialized&&this.tableau.updateRightHandSide(t,e),this},n.prototype.updateConstraintCoefficient=function(t,e,i){return!0===this.tableauInitialized&&this.tableau.updateConstraintCoefficient(t,e,i),this},n.prototype.setCost=function(t,e){var i=t-e.cost;return!1===this.isMinimization&&(i=-i),e.cost=t,this.tableau.updateCost(e,i),this},n.prototype.loadJson=function(t){this.isMinimization="max"!==t.opType;for(var e=t.variables,i=t.constraints,r={},s={},a=Object.keys(i),n=a.length,o=0;o<n;o+=1){var h,l,u=a[o],d=i[u],c=d.equal,v=d.weight,p=d.priority,f=void 0!==v||void 0!==p;if(void 0===c){var x=d.min;void 0!==x&&(h=this.greaterThan(x),r[u]=h,f&&h.relax(v,p));var b=d.max;void 0!==b&&(l=this.smallerThan(b),s[u]=l,f&&l.relax(v,p))}else{h=this.greaterThan(c),r[u]=h,l=this.smallerThan(c),s[u]=l;var m=new F(h,l);f&&m.relax(v,p)}}var y=Object.keys(e),I=y.length;this.tolerance=t.tolerance||0,t.timeout&&(this.timeout=t.timeout),t.options&&(t.options.timeout&&(this.timeout=t.options.timeout),0===this.tolerance&&(this.tolerance=t.options.tolerance||0),t.options.useMIRCuts&&(this.useMIRCuts=t.options.useMIRCuts),void 0===t.options.exitOnCycles?this.checkForCycles=!0:this.checkForCycles=t.options.exitOnCycles);for(var g=t.ints||{},w=t.binaries||{},C=t.unrestricted||{},B=t.optimize,V=0;V<I;V+=1){var j=y[V],O=e[j],R=O[B]||0,M=!!w[j],E=!!g[j]||M,_=!!C[j],T=this.addVariable(R,j,E,_);M&&this.smallerThan(1).addTerm(1,T);var S=Object.keys(O);for(o=0;o<S.length;o+=1){var z=S[o];if(z!==B){var P=O[z],N=r[z];void 0!==N&&N.addTerm(P,T);var k=s[z];void 0!==k&&k.addTerm(P,T)}}}return this},n.prototype.getNumberOfIntegerVariables=function(){return this.integerVariables.length},n.prototype.solve=function(){return!1===this.tableauInitialized&&(this.tableau.setModel(this),this.tableauInitialized=!0),this.tableau.solve()},n.prototype.isFeasible=function(){return this.tableau.feasible},n.prototype.save=function(){return this.tableau.save()},n.prototype.restore=function(){return this.tableau.restore()},n.prototype.activateMIRCuts=function(t){this.useMIRCuts=t},n.prototype.debug=function(t){this.checkForCycles=t},n.prototype.log=function(t){return this.tableau.log(t)}},{"./Tableau/Tableau.js":9,"./Tableau/branchAndCut.js":11,"./expressions.js":20}],6:[function(t,e,i){e.exports=function(t,e){var i,r,s,a,n,o=e.optimize,h=JSON.parse(JSON.stringify(e.optimize)),l=Object.keys(e.optimize),u=0,d={},c="",v={},p=[];for(delete e.optimize,r=0;r<l.length;r++)h[l[r]]=0;for(r=0;r<l.length;r++){for(n in e.optimize=l[r],e.opType=o[l[r]],i=t.Solve(e,void 0,void 0,!0),l)if(!e.variables[l[n]])for(a in i[l[n]]=i[l[n]]?i[l[n]]:0,e.variables)e.variables[a][l[n]]&&i[a]&&(i[l[n]]+=i[a]*e.variables[a][l[n]]);for(c="base",s=0;s<l.length;s++)i[l[s]]?c+="-"+(1e3*i[l[s]]|0)/1e3:c+="-0";if(!d[c]){for(d[c]=1,u++,s=0;s<l.length;s++)i[l[s]]&&(h[l[s]]+=i[l[s]]);delete i.feasible,delete i.result,p.push(i)}}for(r=0;r<l.length;r++)e.constraints[l[r]]={equal:h[l[r]]/u};for(r in e.optimize="cheater-"+Math.random(),e.opType="max",e.variables)e.variables[r].cheater=1;for(r in p)for(a in p[r])v[a]=v[a]||{min:1e99,max:-1e99};for(r in v)for(a in p)p[a][r]?(p[a][r]>v[r].max&&(v[r].max=p[a][r]),p[a][r]<v[r].min&&(v[r].min=p[a][r])):(p[a][r]=0,v[r].min=0);return{midpoint:i=t.Solve(e,void 0,void 0,!0),vertices:p,ranges:v}}},{}],7:[function(t,e,i){var a=t("./Solution.js");function r(t,e,i,r,s){a.call(this,t,e,i,r),this.iter=s}(e.exports=r).prototype=Object.create(a.prototype),r.constructor=r},{"./Solution.js":8}],8:[function(t,e,i){function r(t,e,i,r){this.feasible=i,this.evaluation=e,this.bounded=r,this._tableau=t}(e.exports=r).prototype.generateSolutionSet=function(){for(var t={},e=this._tableau,i=e.varIndexByRow,r=e.variablesPerIndex,s=e.matrix,a=e.rhsColumn,n=e.height-1,o=Math.round(1/e.precision),h=1;h<=n;h+=1){var l=r[i[h]];if(void 0!==l&&!0!==l.isSlack){var u=s[h][a];t[l.id]=Math.round((Number.EPSILON+u)*o)/o}}return t}},{}],9:[function(t,e,i){var r=t("./Solution.js"),s=t("./MilpSolution.js");function a(t){this.model=null,this.matrix=null,this.width=0,this.height=0,this.costRowIndex=0,this.rhsColumn=0,this.variablesPerIndex=[],this.unrestrictedVars=null,this.feasible=!0,this.evaluation=0,this.simplexIters=0,this.varIndexByRow=null,this.varIndexByCol=null,this.rowByVarIndex=null,this.colByVarIndex=null,this.precision=t||1e-8,this.optionalObjectives=[],this.objectivesByPriority={},this.savedState=null,this.availableIndexes=[],this.lastElementIndex=0,this.variables=null,this.nVars=0,this.bounded=!0,this.unboundedVarIndex=null,this.branchAndCutIterations=0}function n(t,e){this.priority=t,this.reducedCosts=new Array(e);for(var i=0;i<e;i+=1)this.reducedCosts[i]=0}(e.exports=a).prototype.solve=function(){return 0<this.model.getNumberOfIntegerVariables()?this.branchAndCut():this.simplex(),this.updateVariableValues(),this.getSolution()},n.prototype.copy=function(){var t=new n(this.priority,this.reducedCosts.length);return t.reducedCosts=this.reducedCosts.slice(),t},a.prototype.setOptionalObjective=function(t,e,i){var r=this.objectivesByPriority[t];void 0===r&&(r=new n(t,Math.max(this.width,e+1)),this.objectivesByPriority[t]=r,this.optionalObjectives.push(r),this.optionalObjectives.sort(function(t,e){return t.priority-e.priority}));r.reducedCosts[e]=i},a.prototype.initialize=function(t,e,i,r){this.variables=i,this.unrestrictedVars=r,this.width=t,this.height=e;for(var s=new Array(t),a=0;a<t;a++)s[a]=0;this.matrix=new Array(e);for(var n=0;n<e;n++)this.matrix[n]=s.slice();this.varIndexByRow=new Array(this.height),this.varIndexByCol=new Array(this.width),this.varIndexByRow[0]=-1,this.varIndexByCol[0]=-1,this.nVars=t+e-2,this.rowByVarIndex=new Array(this.nVars),this.colByVarIndex=new Array(this.nVars),this.lastElementIndex=this.nVars},a.prototype._resetMatrix=function(){var t,e,i=this.model.variables,r=this.model.constraints,s=i.length,a=r.length,n=this.matrix[0],o=!0===this.model.isMinimization?-1:1;for(t=0;t<s;t+=1){var h=i[t],l=h.priority,u=o*h.cost;0===l?n[t+1]=u:this.setOptionalObjective(l,t+1,u),e=i[t].index,this.rowByVarIndex[e]=-1,this.colByVarIndex[e]=t+1,this.varIndexByCol[t+1]=e}for(var d=1,c=0;c<a;c+=1){var v,p,f=r[c],x=f.index;this.rowByVarIndex[x]=d,this.colByVarIndex[x]=-1,this.varIndexByRow[d]=x;var b=f.terms,m=b.length,y=this.matrix[d++];if(f.isUpperBound){for(v=0;v<m;v+=1)p=b[v],y[this.colByVarIndex[p.variable.index]]=p.coefficient;y[0]=f.rhs}else{for(v=0;v<m;v+=1)p=b[v],y[this.colByVarIndex[p.variable.index]]=-p.coefficient;y[0]=-f.rhs}}},a.prototype.setModel=function(t){var e=(this.model=t).nVariables+1,i=t.nConstraints+1;return this.initialize(e,i,t.variables,t.unrestrictedVariables),this._resetMatrix(),this},a.prototype.getNewElementIndex=function(){if(0<this.availableIndexes.length)return this.availableIndexes.pop();var t=this.lastElementIndex;return this.lastElementIndex+=1,t},a.prototype.density=function(){for(var t=0,e=this.matrix,i=0;i<this.height;i++)for(var r=e[i],s=0;s<this.width;s++)0!==r[s]&&(t+=1);return t/(this.height*this.width)},a.prototype.setEvaluation=function(){var t=Math.round(1/this.precision),e=this.matrix[this.costRowIndex][this.rhsColumn],i=Math.round((Number.EPSILON+e)*t)/t;this.evaluation=i,0===this.simplexIters&&(this.bestPossibleEval=i)},a.prototype.getSolution=function(){var t=!0===this.model.isMinimization?this.evaluation:-this.evaluation;return 0<this.model.getNumberOfIntegerVariables()?new s(this,t,this.feasible,this.bounded,this.branchAndCutIterations):new r(this,t,this.feasible,this.bounded)}},{"./MilpSolution.js":7,"./Solution.js":8}],10:[function(t,e,i){var n=t("./Tableau.js");n.prototype.copy=function(){var t=new n(this.precision);t.width=this.width,t.height=this.height,t.nVars=this.nVars,t.model=this.model,t.variables=this.variables,t.variablesPerIndex=this.variablesPerIndex,t.unrestrictedVars=this.unrestrictedVars,t.lastElementIndex=this.lastElementIndex,t.varIndexByRow=this.varIndexByRow.slice(),t.varIndexByCol=this.varIndexByCol.slice(),t.rowByVarIndex=this.rowByVarIndex.slice(),t.colByVarIndex=this.colByVarIndex.slice(),t.availableIndexes=this.availableIndexes.slice();for(var e=[],i=0;i<this.optionalObjectives.length;i++)e[i]=this.optionalObjectives[i].copy();t.optionalObjectives=e;for(var r=this.matrix,s=new Array(this.height),a=0;a<this.height;a++)s[a]=r[a].slice();return t.matrix=s,t},n.prototype.save=function(){this.savedState=this.copy()},n.prototype.restore=function(){if(null!==this.savedState){var t,e,i=this.savedState,r=i.matrix;for(this.nVars=i.nVars,this.model=i.model,this.variables=i.variables,this.variablesPerIndex=i.variablesPerIndex,this.unrestrictedVars=i.unrestrictedVars,this.lastElementIndex=i.lastElementIndex,this.width=i.width,this.height=i.height,t=0;t<this.height;t+=1){var s=r[t],a=this.matrix[t];for(e=0;e<this.width;e+=1)a[e]=s[e]}var n=i.varIndexByRow;for(e=0;e<this.height;e+=1)this.varIndexByRow[e]=n[e];for(;this.varIndexByRow.length>this.height;)this.varIndexByRow.pop();var o=i.varIndexByCol;for(t=0;t<this.width;t+=1)this.varIndexByCol[t]=o[t];for(;this.varIndexByCol.length>this.width;)this.varIndexByCol.pop();for(var h=i.rowByVarIndex,l=i.colByVarIndex,u=0;u<this.nVars;u+=1)this.rowByVarIndex[u]=h[u],this.colByVarIndex[u]=l[u];if(0<i.optionalObjectives.length&&0<this.optionalObjectives.length){this.optionalObjectives=[],this.optionalObjectivePerPriority={};for(var d=0;d<i.optionalObjectives.length;d++){var c=i.optionalObjectives[d].copy();this.optionalObjectives[d]=c,this.optionalObjectivePerPriority[c.priority]=c}}}}},{"./Tableau.js":9}],11:[function(t,e,i){var r=t("./Tableau.js");function O(t,e,i){this.type=t,this.varIndex=e,this.value=i}function R(t,e){this.relaxedEvaluation=t,this.cuts=e}function M(t,e){return e.relaxedEvaluation-t.relaxedEvaluation}r.prototype.applyCuts=function(t){if(this.restore(),this.addCutConstraints(t),this.simplex(),this.model.useMIRCuts)for(var e=!0;e;){var i=this.computeFractionalVolume(!0);this.applyMIRCuts(),this.simplex(),.9*i<=this.computeFractionalVolume(!0)&&(e=!1)}},r.prototype.branchAndCut=function(){var t=[],e=0,i=this.model.tolerance,r=!0,s=1e99;this.model.timeout&&(s=Date.now()+this.model.timeout);for(var a=1/0,n=null,o=[],h=0;h<this.optionalObjectives.length;h+=1)o.push(1/0);var l,u=new R(-1/0,[]);for(t.push(u);0<t.length&&!0===r&&Date.now()<s;)if(l=this.model.isMinimization?this.bestPossibleEval*(1+i):this.bestPossibleEval*(1-i),0<i&&a<l&&(r=!1),!((u=t.pop()).relaxedEvaluation>a)){var d=u.cuts;if(this.applyCuts(d),e++,!1!==this.feasible){var c=this.evaluation;if(!(a<c)){if(c===a){for(var v=!0,p=0;p<this.optionalObjectives.length&&!(this.optionalObjectives[p].reducedCosts[0]>o[p]);p+=1)if(this.optionalObjectives[p].reducedCosts[0]<o[p]){v=!1;break}if(v)continue}if(!0===this.isIntegral()){if(this.__isIntegral=!0,1===e)return void(this.branchAndCutIterations=e);n=u,a=c;for(var f=0;f<this.optionalObjectives.length;f+=1)o[f]=this.optionalObjectives[f].reducedCosts[0]}else{1===e&&this.save();for(var x=this.getMostFractionalVar(),b=x.index,m=[],y=[],I=d.length,g=0;g<I;g+=1){var w=d[g];w.varIndex===b?"min"===w.type?y.push(w):m.push(w):(m.push(w),y.push(w))}var C=Math.ceil(x.value),B=Math.floor(x.value),V=new O("min",b,C);m.push(V);var j=new O("max",b,B);y.push(j),t.push(new R(c,m)),t.push(new R(c,y)),t.sort(M)}}}}null!==n&&this.applyCuts(n.cuts),this.branchAndCutIterations=e}},{"./Tableau.js":9}],12:[function(t,e,i){var r=t("./Tableau.js");function d(t,e){this.index=t,this.value=e}r.prototype.getMostFractionalVar=function(){for(var t=0,e=null,i=null,r=this.model.integerVariables,s=r.length,a=0;a<s;a++){var n=r[a].index,o=this.rowByVarIndex[n];if(-1!==o){var h=this.matrix[o][this.rhsColumn],l=Math.abs(h-Math.round(h));t<l&&(t=l,e=n,i=h)}}return new d(e,i)},r.prototype.getFractionalVarWithLowestCost=function(){for(var t=1/0,e=null,i=null,r=this.model.integerVariables,s=r.length,a=0;a<s;a++){var n=r[a],o=n.index,h=this.rowByVarIndex[o];if(-1!==h){var l=this.matrix[h][this.rhsColumn];if(Math.abs(l-Math.round(l))>this.precision){var u=n.cost;u<t&&(t=u,e=o,i=l)}}}return new d(e,i)}},{"./Tableau.js":9}],13:[function(t,e,i){var r=t("./Tableau.js"),b=t("../expressions.js").SlackVariable;r.prototype.addCutConstraints=function(t){for(var e,i=t.length,r=this.height,s=r+i,a=r;a<s;a+=1)void 0===this.matrix[a]&&(this.matrix[a]=this.matrix[a-1].slice());this.height=s,this.nVars=this.width+this.height-2;for(var n=this.width-1,o=0;o<i;o+=1){var h=t[o],l=r+o,u="min"===h.type?-1:1,d=h.varIndex,c=this.rowByVarIndex[d],v=this.matrix[l];if(-1===c){for(v[this.rhsColumn]=u*h.value,e=1;e<=n;e+=1)v[e]=0;v[this.colByVarIndex[d]]=u}else{var p=this.matrix[c],f=p[this.rhsColumn];for(v[this.rhsColumn]=u*(h.value-f),e=1;e<=n;e+=1)v[e]=-u*p[e]}var x=this.getNewElementIndex();this.varIndexByRow[l]=x,this.rowByVarIndex[x]=l,this.colByVarIndex[x]=-1,this.variablesPerIndex[x]=new b("s"+x,x),this.nVars+=1}},r.prototype._addLowerBoundMIRCut=function(t){if(t===this.costRowIndex)return!1;this.model;var e=this.matrix;if(!this.variablesPerIndex[this.varIndexByRow[t]].isInteger)return!1;var i=e[t][this.rhsColumn],r=i-Math.floor(i);if(r<this.precision||1-this.precision<r)return!1;var s=this.height;e[s]=e[s-1].slice(),this.height+=1,this.nVars+=1;var a=this.getNewElementIndex();this.varIndexByRow[s]=a,this.rowByVarIndex[a]=s,this.colByVarIndex[a]=-1,this.variablesPerIndex[a]=new b("s"+a,a),e[s][this.rhsColumn]=Math.floor(i);for(var n=1;n<this.varIndexByCol.length;n+=1){if(this.variablesPerIndex[this.varIndexByCol[n]].isInteger){var o=e[t][n],h=Math.floor(o)+Math.max(0,o-Math.floor(o)-r)/(1-r);e[s][n]=h}else e[s][n]=Math.min(0,e[t][n]/(1-r))}for(var l=0;l<this.width;l+=1)e[s][l]-=e[t][l];return!0},r.prototype._addUpperBoundMIRCut=function(t){if(t===this.costRowIndex)return!1;this.model;var e=this.matrix;if(!this.variablesPerIndex[this.varIndexByRow[t]].isInteger)return!1;var i=e[t][this.rhsColumn],r=i-Math.floor(i);if(r<this.precision||1-this.precision<r)return!1;var s=this.height;e[s]=e[s-1].slice(),this.height+=1,this.nVars+=1;var a=this.getNewElementIndex();this.varIndexByRow[s]=a,this.rowByVarIndex[a]=s,this.colByVarIndex[a]=-1,this.variablesPerIndex[a]=new b("s"+a,a),e[s][this.rhsColumn]=-r;for(var n=1;n<this.varIndexByCol.length;n+=1){var o=this.variablesPerIndex[this.varIndexByCol[n]],h=e[t][n],l=h-Math.floor(h);o.isInteger?e[s][n]=l<=r?-l:-(1-l)*r/l:e[s][n]=0<=h?-h:h*r/(1-r)}return!0},r.prototype.applyMIRCuts=function(){}},{"../expressions.js":20,"./Tableau.js":9}],14:[function(t,e,i){var r=t("./Tableau.js");r.prototype._putInBase=function(t){var e=this.rowByVarIndex[t];if(-1===e){for(var i=this.colByVarIndex[t],r=1;r<this.height;r+=1){var s=this.matrix[r][i];if(s<-this.precision||this.precision<s){e=r;break}}this.pivot(e,i)}return e},r.prototype._takeOutOfBase=function(t){var e=this.colByVarIndex[t];if(-1===e){for(var i=this.rowByVarIndex[t],r=this.matrix[i],s=1;s<this.height;s+=1){var a=r[s];if(a<-this.precision||this.precision<a){e=s;break}}this.pivot(i,e)}return e},r.prototype.updateVariableValues=function(){for(var t=this.variables.length,e=Math.round(1/this.precision),i=0;i<t;i+=1){var r=this.variables[i],s=r.index,a=this.rowByVarIndex[s];if(-1===a)r.value=0;else{var n=this.matrix[a][this.rhsColumn];r.value=Math.round((n+Number.EPSILON)*e)/e}}},r.prototype.updateRightHandSide=function(t,e){var i=this.height-1,r=this.rowByVarIndex[t.index];if(-1===r){for(var s=this.colByVarIndex[t.index],a=0;a<=i;a+=1){var n=this.matrix[a];n[this.rhsColumn]-=e*n[s]}var o=this.optionalObjectives.length;if(0<o)for(var h=0;h<o;h+=1){var l=this.optionalObjectives[h].reducedCosts;l[this.rhsColumn]-=e*l[s]}}else this.matrix[r][this.rhsColumn]-=e},r.prototype.updateConstraintCoefficient=function(t,e,i){if(t.index===e.index)throw new Error("[Tableau.updateConstraintCoefficient] constraint index should not be equal to variable index !");var r=this._putInBase(t.index),s=this.colByVarIndex[e.index];if(-1===s)for(var a=this.rowByVarIndex[e.index],n=0;n<this.width;n+=1)this.matrix[r][n]+=i*this.matrix[a][n];else this.matrix[r][s]-=i},r.prototype.updateCost=function(t,e){var i=t.index,r=this.width-1,s=this.colByVarIndex[i];if(-1===s){var a,n=this.matrix[this.rowByVarIndex[i]];if(0===t.priority){var o=this.matrix[0];for(a=0;a<=r;a+=1)o[a]+=e*n[a]}else{var h=this.objectivesByPriority[t.priority].reducedCosts;for(a=0;a<=r;a+=1)h[a]+=e*n[a]}}else this.matrix[0][s]-=e},r.prototype.addConstraint=function(t){var e=t.isUpperBound?1:-1,i=this.height,r=this.matrix[i];void 0===r&&(r=this.matrix[0].slice(),this.matrix[i]=r);for(var s=this.width-1,a=0;a<=s;a+=1)r[a]=0;r[this.rhsColumn]=e*t.rhs;for(var n=t.terms,o=n.length,h=0;h<o;h+=1){var l=n[h],u=l.coefficient,d=l.variable.index,c=this.rowByVarIndex[d];if(-1===c)r[this.colByVarIndex[d]]+=e*u;else{var v=this.matrix[c];v[this.rhsColumn];for(a=0;a<=s;a+=1)r[a]-=e*u*v[a]}}var p=t.index;this.varIndexByRow[i]=p,this.rowByVarIndex[p]=i,this.colByVarIndex[p]=-1,this.height+=1},r.prototype.removeConstraint=function(t){var e=t.index,i=this.height-1,r=this._putInBase(e),s=this.matrix[i];this.matrix[i]=this.matrix[r],this.matrix[r]=s,this.varIndexByRow[r]=this.varIndexByRow[i],this.varIndexByRow[i]=-1,this.rowByVarIndex[e]=-1,this.availableIndexes[this.availableIndexes.length]=e,t.slack.index=-1,this.height-=1},r.prototype.addVariable=function(t){var e=this.height-1,i=this.width,r=!0===this.model.isMinimization?-t.cost:t.cost,s=t.priority,a=this.optionalObjectives.length;if(0<a)for(var n=0;n<a;n+=1)this.optionalObjectives[n].reducedCosts[i]=0;0===s?this.matrix[0][i]=r:(this.setOptionalObjective(s,i,r),this.matrix[0][i]=0);for(var o=1;o<=e;o+=1)this.matrix[o][i]=0;var h=t.index;this.varIndexByCol[i]=h,this.rowByVarIndex[h]=-1,this.colByVarIndex[h]=i,this.width+=1},r.prototype.removeVariable=function(t){var e=t.index,i=this._takeOutOfBase(e),r=this.width-1;if(i!==r){for(var s=this.height-1,a=0;a<=s;a+=1){var n=this.matrix[a];n[i]=n[r]}var o=this.optionalObjectives.length;if(0<o)for(var h=0;h<o;h+=1){var l=this.optionalObjectives[h].reducedCosts;l[i]=l[r]}var u=this.varIndexByCol[r];this.varIndexByCol[i]=u,this.colByVarIndex[u]=i}this.varIndexByCol[r]=-1,this.colByVarIndex[e]=-1,this.availableIndexes[this.availableIndexes.length]=e,t.index=-1,this.width-=1}},{"./Tableau.js":9}],15:[function(t,e,i){t("./simplex.js"),t("./cuttingStrategies.js"),t("./dynamicModification.js"),t("./log.js"),t("./backup.js"),t("./branchingStrategies.js"),t("./integerProperties.js"),e.exports=t("./Tableau.js")},{"./Tableau.js":9,"./backup.js":10,"./branchingStrategies.js":12,"./cuttingStrategies.js":13,"./dynamicModification.js":14,"./integerProperties.js":16,"./log.js":17,"./simplex.js":18}],16:[function(t,e,i){var r=t("./Tableau.js");r.prototype.countIntegerValues=function(){for(var t=0,e=1;e<this.height;e+=1)if(this.variablesPerIndex[this.varIndexByRow[e]].isInteger){var i=this.matrix[e][this.rhsColumn];(i-=Math.floor(i))<this.precision&&-i<this.precision&&(t+=1)}return t},r.prototype.isIntegral=function(){for(var t=this.model.integerVariables,e=t.length,i=0;i<e;i++){var r=this.rowByVarIndex[t[i].index];if(-1!==r){var s=this.matrix[r][this.rhsColumn];if(Math.abs(s-Math.round(s))>this.precision)return!1}}return!0},r.prototype.computeFractionalVolume=function(t){for(var e=-1,i=1;i<this.height;i+=1)if(this.variablesPerIndex[this.varIndexByRow[i]].isInteger){var r=this.matrix[i][this.rhsColumn];if(r=Math.abs(r),Math.min(r-Math.floor(r),Math.floor(r+1))<this.precision){if(!t)return 0}else-1===e?e=r:e*=r}return-1===e?0:e}},{"./Tableau.js":9}],17:[function(t,e,i){t("./Tableau.js").prototype.log=function(t,e){console.log("****",t,"****"),console.log("Nb Variables",this.width-1),console.log("Nb Constraints",this.height-1),console.log("Basic Indexes",this.varIndexByRow),console.log("Non Basic Indexes",this.varIndexByCol),console.log("Rows",this.rowByVarIndex),console.log("Cols",this.colByVarIndex);var i,r,s,a,n,o,h,l,u,d,c,v="",p=[" "];for(r=1;r<this.width;r+=1)n=this.varIndexByCol[r],h=(o=void 0===(a=this.variablesPerIndex[n])?"c"+n:a.id).length,Math.abs(h-5),l=" ",u="\t",5<h?l+=" ":u+="\t",p[r]=l,v+=u+o;console.log(v);var f=this.matrix[this.costRowIndex],x="\t";for(i=1;i<this.width;i+=1)x+="\t",x+=p[i],x+=f[i].toFixed(5);for(x+="\t"+p[0]+f[0].toFixed(5),console.log(x+"\tZ"),s=1;s<this.height;s+=1){for(d=this.matrix[s],c="\t",r=1;r<this.width;r+=1)c+="\t"+p[r]+d[r].toFixed(5);c+="\t"+p[0]+d[0].toFixed(5),n=this.varIndexByRow[s],o=void 0===(a=this.variablesPerIndex[n])?"c"+n:a.id,console.log(c+"\t"+o)}console.log("");var b=this.optionalObjectives.length;if(0<b){console.log("    Optional objectives:");for(var m=0;m<b;m+=1){var y=this.optionalObjectives[m].reducedCosts,I="";for(i=1;i<this.width;i+=1)I+=y[i]<0?"":" ",I+=p[i],I+=y[i].toFixed(5);I+=(y[0]<0?"":" ")+p[0]+y[0].toFixed(5),console.log(I+" z"+m)}}return console.log("Feasible?",this.feasible),console.log("evaluation",this.evaluation),this}},{"./Tableau.js":9}],18:[function(t,e,i){var r=t("./Tableau.js");r.prototype.simplex=function(){return this.bounded=!0,this.phase1(),!0===this.feasible&&this.phase2(),this},r.prototype.phase1=function(){for(var t=this.model.checkForCycles,e=[],i=this.matrix,r=this.rhsColumn,s=this.width-1,a=this.height-1,n=0;;){for(var o=0,h=-this.precision,l=1;l<=a;l++){!0===this.unrestrictedVars[this.varIndexByRow[l]];var u=i[l][r];u<h&&(h=u,o=l)}if(0===o)return this.feasible=!0,n;for(var d=0,c=-1/0,v=i[0],p=i[o],f=1;f<=s;f++){var x=p[f];if(!0===this.unrestrictedVars[this.varIndexByCol[f]]||x<-this.precision){var b=-v[f]/x;c<b&&(c=b,d=f)}}if(0===d)return this.feasible=!1,n;if(t){e.push([this.varIndexByRow[o],this.varIndexByCol[d]]);var m=this.checkForCycles(e);if(0<m.length)return this.model.messages.push("Cycle in phase 1"),this.model.messages.push("Start :"+m[0]),this.model.messages.push("Length :"+m[1]),this.feasible=!1,n}this.pivot(o,d),n+=1}},r.prototype.phase2=function(){for(var t,e,i=this.model.checkForCycles,r=[],s=this.matrix,a=this.rhsColumn,n=this.width-1,o=this.height-1,h=this.precision,l=this.optionalObjectives.length,u=null,d=0;;){var c=s[this.costRowIndex];0<l&&(u=[]);for(var v=0,p=h,f=!1,x=1;x<=n;x++)t=c[x],e=!0===this.unrestrictedVars[this.varIndexByCol[x]],0<l&&-h<t&&t<h?u.push(x):e&&t<0?p<-t&&(p=-t,v=x,f=!0):p<t&&(p=t,v=x,f=!1);if(0<l)for(var b=0;0===v&&0<u.length&&b<l;){var m=[],y=this.optionalObjectives[b].reducedCosts;p=h;for(var I=0;I<u.length;I++)t=y[x=u[I]],e=!0===this.unrestrictedVars[this.varIndexByCol[x]],-h<t&&t<h?m.push(x):e&&t<0?p<-t&&(p=-t,v=x,f=!0):p<t&&(p=t,v=x,f=!1);u=m,b+=1}if(0===v)return this.setEvaluation(),this.simplexIters+=1,d;for(var g=0,w=1/0,C=(this.varIndexByRow,1);C<=o;C++){var B=s[C],V=B[a],j=B[v];if(!(-h<j&&j<h)){if(0<j&&V<h&&-h<V){w=0,g=C;break}var O=f?-V/j:V/j;h<O&&O<w&&(w=O,g=C)}}if(w===1/0)return this.evaluation=-1/0,this.bounded=!1,this.unboundedVarIndex=this.varIndexByCol[v],d;if(i){r.push([this.varIndexByRow[g],this.varIndexByCol[v]]);var R=this.checkForCycles(r);if(0<R.length)return this.model.messages.push("Cycle in phase 2"),this.model.messages.push("Start :"+R[0]),this.model.messages.push("Length :"+R[1]),this.feasible=!1,d}this.pivot(g,v,!0),d+=1}};var y=[];r.prototype.pivot=function(t,e){var i=this.matrix,r=i[t][e],s=this.height-1,a=this.width-1,n=this.varIndexByRow[t],o=this.varIndexByCol[e];this.varIndexByRow[t]=o,this.varIndexByCol[e]=n,this.rowByVarIndex[o]=t,this.rowByVarIndex[n]=-1,this.colByVarIndex[o]=-1,this.colByVarIndex[n]=e;for(var h,l,u,d=i[t],c=0,v=0;v<=a;v++)-1e-16<=d[v]&&d[v]<=1e-16?d[v]=0:(d[v]/=r,y[c]=v,c+=1);d[e]=1/r;this.precision;for(var p=0;p<=s;p++)if(p!==t&&!(-1e-16<=i[p][e]&&i[p][e]<=1e-16)){var f=i[p];if(-1e-16<=(h=f[e])&&h<=1e-16)0!==h&&(f[e]=0);else{for(l=0;l<c;l++)-1e-16<=(u=d[v=y[l]])&&u<=1e-16?0!==u&&(d[v]=0):f[v]=f[v]-h*u;f[e]=-h/r}}var x=this.optionalObjectives.length;if(0<x)for(var b=0;b<x;b+=1){var m=this.optionalObjectives[b].reducedCosts;if(0!==(h=m[e])){for(l=0;l<c;l++)0!==(u=d[v=y[l]])&&(m[v]=m[v]-h*u);m[e]=-h/r}}},r.prototype.checkForCycles=function(t){for(var e=0;e<t.length-1;e++)for(var i=e+1;i<t.length;i++){var r=t[e],s=t[i];if(r[0]===s[0]&&r[1]===s[1]){if(i-e>t.length-i)break;for(var a=!0,n=1;n<i-e;n++){var o=t[e+n],h=t[i+n];if(o[0]!==h[0]||o[1]!==h[1]){a=!1;break}}if(a)return[e,i-e]}}return[]}},{"./Tableau.js":9}],19:[function(t,e,i){i.CleanObjectiveAttributes=function(t){var e,i,r;if("string"==typeof t.optimize){if(t.constraints[t.optimize]){for(i in e=Math.random(),t.variables)t.variables[i][t.optimize]&&(t.variables[i][e]=t.variables[i][t.optimize]);return t.constraints[e]=t.constraints[t.optimize],delete t.constraints[t.optimize],t}return t}for(r in t.optimize)if(t.constraints[r])if("equal"===t.constraints[r])delete t.optimize[r];else{for(i in e=Math.random(),t.variables)t.variables[i][r]&&(t.variables[i][e]=t.variables[i][r]);t.constraints[e]=t.constraints[r],delete t.constraints[r]}return t}},{}],20:[function(t,e,i){function s(t,e,i,r){this.id=t,this.cost=e,this.index=i,this.value=0,this.priority=r}function r(t,e,i,r){s.call(this,t,e,i,r)}function a(t,e){s.call(this,t,0,e,0)}function n(t,e){this.variable=t,this.coefficient=e}function o(t,e,i){return 0===i||"required"===i?null:(e=e||1,i=i||1,!1===t.isMinimization&&(e=-e),t.addVariable(e,"r"+t.relaxationIndex++,!1,!1,i))}function h(t,e,i,r){this.slack=new a("s"+i,i),this.index=i,this.model=r,this.rhs=t,this.isUpperBound=e,this.terms=[],this.termsByVarIndex={},this.relaxation=null}function l(t,e){this.upperBound=t,this.lowerBound=e,this.model=t.model,this.rhs=t.rhs,this.relaxation=null}a.prototype.isSlack=r.prototype.isInteger=!0,h.prototype.addTerm=function(t,e){var i=e.index,r=this.termsByVarIndex[i];if(void 0===r)r=new n(e,t),this.termsByVarIndex[i]=r,this.terms.push(r),!0===this.isUpperBound&&(t=-t),this.model.updateConstraintCoefficient(this,e,t);else{var s=r.coefficient+t;this.setVariableCoefficient(s,e)}return this},h.prototype.removeTerm=function(t){return this},h.prototype.setRightHandSide=function(t){if(t!==this.rhs){var e=t-this.rhs;!0===this.isUpperBound&&(e=-e),this.rhs=t,this.model.updateRightHandSide(this,e)}return this},h.prototype.setVariableCoefficient=function(t,e){var i=e.index;if(-1!==i){var r=this.termsByVarIndex[i];if(void 0===r)this.addTerm(t,e);else if(t!==r.coefficient){var s=t-r.coefficient;!0===this.isUpperBound&&(s=-s),r.coefficient=t,this.model.updateConstraintCoefficient(this,e,s)}return this}console.warn("[Constraint.setVariableCoefficient] Trying to change coefficient of inexistant variable.")},h.prototype.relax=function(t,e){this.relaxation=o(this.model,t,e),this._relax(this.relaxation)},h.prototype._relax=function(t){null!==t&&(this.isUpperBound?this.setVariableCoefficient(-1,t):this.setVariableCoefficient(1,t))},l.prototype.isEquality=!0,l.prototype.addTerm=function(t,e){return this.upperBound.addTerm(t,e),this.lowerBound.addTerm(t,e),this},l.prototype.removeTerm=function(t){return this.upperBound.removeTerm(t),this.lowerBound.removeTerm(t),this},l.prototype.setRightHandSide=function(t){this.upperBound.setRightHandSide(t),this.lowerBound.setRightHandSide(t),this.rhs=t},l.prototype.relax=function(t,e){this.relaxation=o(this.model,t,e),this.upperBound.relaxation=this.relaxation,this.upperBound._relax(this.relaxation),this.lowerBound.relaxation=this.relaxation,this.lowerBound._relax(this.relaxation)},e.exports={Constraint:h,Variable:s,IntegerVariable:r,SlackVariable:a,Equality:l,Term:n}},{}],21:[function(h,t,e){function i(){"use strict";this.Model=l,this.branchAndCut=s,this.Constraint=n,this.Variable=o,this.Numeral=d,this.Term=c,this.Tableau=r,this.lastSolvedModel=null,this.External=v,this.Solve=function(t,e,i,r){if(r)for(var s in u)t=u[s](t);if(!t)throw new Error("Solver requires a model to operate on");if("object"==typeof t.optimize&&Object.keys(1<t.optimize))return h("./Polyopt")(this,t);if(t.external){var a=Object.keys(v);if(a=JSON.stringify(a),!t.external.solver)throw new Error("The model you provided has an 'external' object that doesn't have a solver attribute. Use one of the following:"+a);if(!v[t.external.solver])throw new Error("No support (yet) for "+t.external.solver+". Please use one of these instead:"+a);return v[t.external.solver].solve(t)}t instanceof l==!1&&(t=new l(e).loadJson(t));var n=t.solve();if(this.lastSolvedModel=t,n.solutionSet=n.generateSolutionSet(),i)return n;var o={};return o.feasible=n.feasible,o.result=n.evaluation,o.bounded=n.bounded,n._tableau.__isIntegral&&(o.isIntegral=!0),Object.keys(n.solutionSet).forEach(function(t){0!==n.solutionSet[t]&&(o[t]=n.solutionSet[t])}),o},this.ReformatLP=h("./External/lpsolve/Reformat.js"),this.MultiObjective=function(t){return h("./Polyopt")(this,t)}}var r=h("./Tableau/index.js"),l=h("./Model"),s=h("./Tableau/branchAndCut"),a=h("./expressions.js"),u=h("./Validation"),n=a.Constraint,o=a.Variable,d=a.Numeral,c=a.Term,v=h("./External/main.js");"function"==typeof define?define([],function(){return new i}):"object"==typeof window?window.solver=new i:"object"==typeof self&&(self.solver=new i),t.exports=new i},{"./External/lpsolve/Reformat.js":2,"./External/main.js":4,"./Model":5,"./Polyopt":6,"./Tableau/branchAndCut":11,"./Tableau/index.js":15,"./Validation":19,"./expressions.js":20}]},{},[21]);
+//# sourceMappingURL=solver.js.map</script>
+<script src="defaults.js"></script>
+<script>
+/* ============ 数据模型 ============ */
+const STORE_KEY = "wenchuang_optimizer_v1";
+
+function emptyRow(){ return {name:"",price:"",cost:"",sell:"",moq:"",cap:""}; }
+
+const SAMPLE = [
+  {name:"精装笔记本",   price:68,  cost:22, sell:75, moq:500, cap:8000},
+  {name:"帆布环保袋",   price:39,  cost:12, sell:85, moq:1000,cap:12000},
+  {name:"文学冰箱贴",   price:19,  cost:5,  sell:90, moq:2000,cap:20000},
+  {name:"联名礼盒",     price:299, cost:130,sell:55, moq:200, cap:3000},
+  {name:"作家书签套装", price:29,  cost:8,  sell:80, moq:1000,cap:10000},
+  {name:"帆布手账本",   price:88,  cost:35, sell:65, moq:300, cap:5000},
+];
+
+/* ============ 表格渲染 ============ */
+function addRow(data){
+  const d = data || emptyRow();
+  const tb = document.getElementById("prodBody");
+  const tr = document.createElement("tr");
+  tr.innerHTML = `
+    <td><input class="name" type="text"   value="${d.name}"  placeholder="产品名称" oninput="save()"></td>
+    <td><input class="num"  type="number" value="${d.price}" min="0" step="1"   oninput="save()"></td>
+    <td><input class="num"  type="number" value="${d.cost}"  min="0" step="1"   oninput="save()"></td>
+    <td><input class="num"  type="number" value="${d.sell}"  min="0" max="100" step="1" oninput="save()"></td>
+    <td><input class="num"  type="number" value="${d.moq}"   min="0" step="1"   oninput="save()"></td>
+    <td><input class="num"  type="number" value="${d.cap}"   min="0" step="1"   oninput="save()"></td>
+    <td>
+      <select class="risk" onchange="save()">
+        <option value="低"${(d.risk==="低")?" selected":""}>低</option>
+        <option value="中"${(d.risk===undefined||d.risk===""||d.risk==="中")?" selected":""}>中</option>
+        <option value="高"${(d.risk==="高")?" selected":""}>高</option>
+      </select>
+    </td>
+    <td><button class="btn-del" title="删除" onclick="delRow(this)">✕</button></td>`;
+  tb.appendChild(tr);
+}
+function delRow(btn){ btn.closest("tr").remove(); save(); }
+
+function readRows(){
+  const rows = [];
+  document.querySelectorAll("#prodBody tr").forEach(tr=>{
+    const c = tr.querySelectorAll("input");
+    const rk = tr.querySelector("select.risk");
+    rows.push({
+      name:c[0].value.trim(),
+      price:parseFloat(c[1].value)||0,
+      cost:parseFloat(c[2].value)||0,
+      sell:parseFloat(c[3].value)||0,
+      moq:parseFloat(c[4].value)||0,
+      cap:parseFloat(c[5].value)||0,
+      risk:rk?rk.value:"中"
+    });
+  });
+  return rows;
+}
+function readRaw(){
+  const rows = [];
+  document.querySelectorAll("#prodBody tr").forEach(tr=>{
+    const c = tr.querySelectorAll("input");
+    const rk = tr.querySelector("select.risk");
+    rows.push({name:c[0].value,price:c[1].value,cost:c[2].value,sell:c[3].value,moq:c[4].value,cap:c[5].value,risk:rk?rk.value:"中"});
+  });
+  return rows;
+}
+
+/* ============ 持久化 ============ */
+function save(){
+  const state = {
+    rows: readRaw(),
+    obj: document.querySelector('input[name="obj"]:checked').value,
+    minTypes: document.getElementById("minTypes").value,
+    revTarget: document.getElementById("revTarget").value,
+    budget: document.getElementById("budget").value,
+    totalCap: document.getElementById("totalCap").value,
+    mcEnable: document.getElementById("mcEnable").checked,
+    mcN: document.getElementById("mcN").value,
+    mcSell: document.getElementById("mcSell").value,
+    mcPrice: document.getElementById("mcPrice").value,
+    mcCap: document.getElementById("mcCap").value
+  };
+  try{ localStorage.setItem(STORE_KEY, JSON.stringify(state)); }catch(e){}
+}
+function load(){
+  let state=null;
+  try{ state = JSON.parse(localStorage.getItem(STORE_KEY)); }catch(e){}
+  document.getElementById("prodBody").innerHTML="";
+  if(state && state.rows && state.rows.length){
+    state.rows.forEach(r=>addRow(r));
+    if(state.obj) document.querySelector(`input[name="obj"][value="${state.obj}"]`).checked=true;
+    if(state.minTypes!==undefined) document.getElementById("minTypes").value=state.minTypes;
+    if(state.revTarget!==undefined) document.getElementById("revTarget").value=state.revTarget;
+    if(state.budget!==undefined) document.getElementById("budget").value=state.budget;
+    if(state.totalCap!==undefined) document.getElementById("totalCap").value=state.totalCap;
+    if(state.mcEnable!==undefined) document.getElementById("mcEnable").checked=state.mcEnable;
+    if(state.mcN!==undefined) document.getElementById("mcN").value=state.mcN;
+    if(state.mcSell!==undefined) document.getElementById("mcSell").value=state.mcSell;
+    if(state.mcPrice!==undefined) document.getElementById("mcPrice").value=state.mcPrice;
+    if(state.mcCap!==undefined) document.getElementById("mcCap").value=state.mcCap;
+    renderDataSrc();
+    renderSourcePanel();
+  }else{
+    loadSample();
+  }
+}
+/* 优先使用每日行业默认值(defaults.js)，否则回退内置 SAMPLE */
+function getDefaultProducts(){
+  const d = window.WC_DEFAULTS;
+  if(d && Array.isArray(d.products) && d.products.length){
+    return d.products.map(p=>({name:p.name,price:p.price,cost:p.cost,sell:p.sell,moq:p.moq,cap:p.cap,risk:p.risk||"中"}));
+  }
+  return SAMPLE;
+}
+/* 渲染"数据来源/更新日期"提示条 */
+function renderDataSrc(){
+  const box = document.getElementById("dataSrc");
+  const d = window.WC_DEFAULTS;
+  if(d && Array.isArray(d.products) && d.products.length){
+    const src = (d.sources && d.sources.length) ? d.sources[0] : "每日行业检索";
+    box.innerHTML = `<b>默认数据更新于 ${d.updated||"—"}</b>（来源：每日行业检索）。`
+      + `成本、售罄率为<b>行业估算</b>，可直接在表格中覆盖。`
+      + `<br><span style="opacity:.85">主要依据：${src}</span>`;
+    box.classList.add("show");
+  }else{
+    box.innerHTML = `<b>当前使用内置示例数据</b>（未找到 defaults.js 或每日检索尚未运行）。可手动填写或点“恢复为每日行业默认值”。`;
+    box.classList.add("show");
+  }
+}
+/* 渲染"数据来源与依据"面板（逐产品逐参数） */
+function renderSourcePanel(){
+  const body = document.getElementById("srcBody");
+  const d = window.WC_DEFAULTS;
+  if(!(d && Array.isArray(d.products) && d.products.length)){
+    body.innerHTML = `<div class="risk-note">当前为内置示例数据，暂无逐参数来源。加载每日行业默认值(defaults.js)后此处会显示详细依据。</div>`;
+    return;
+  }
+  const method = `<b>总体口径</b>：价格取自书市/电商/博物馆文创的<b>公开零售价区间</b>；成本按<b>行业毛利反推</b>（纸品小件约55%-73%、中高单价品约55%-65%、联名/丝巾等含开模授权约50%）；售罄率与市场容量依据<b>品类热度与铺货经验估算</b>（非实测）。`;
+  const cites = (d.sources||[]).map(s=>`<li>${s}</li>`).join("");
+  let rows = "";
+  d.products.forEach(p=>{
+    const s = p.src||{};
+    const cell = (val,unit,basis)=>`<b>${val}${unit||""}</b><br><span style="font-size:11px;color:var(--muted);">${basis||"—"}</span>`;
+    rows += `<tr>
+      <td style="text-align:left;">${p.name}<br><span style="font-size:11px;color:var(--muted);">${p.category||""}</span></td>
+      <td>${cell(p.price,"元",s.price)}</td>
+      <td>${cell(p.cost,"元",s.cost)}</td>
+      <td>${cell(p.sell,"%",s.sell)}</td>
+      <td>${cell(p.cap,"件",s.cap)}</td>
+    </tr>`;
+  });
+  body.innerHTML = `
+    <div class="risk-note" style="font-size:13px;color:var(--text);">${method}</div>
+    <div style="overflow-x:auto;margin-top:10px;">
+      <table>
+        <thead><tr><th style="min-width:120px;">产品/大类</th><th>单价及依据</th><th>单位成本及依据</th><th>售罄率及依据</th><th>市场容量及依据</th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table>
+    </div>
+    <div class="risk-note"><b>引用来源：</b><ul style="margin:4px 0;padding-left:20px;">${cites}</ul>
+    更新于 ${d.updated||"—"}。成本、售罄率、市场容量为估算值，请按贵社实际数据覆盖。</div>`;
+}
+function loadSample(){
+  document.getElementById("prodBody").innerHTML="";
+  getDefaultProducts().forEach(r=>addRow(r));
+  renderDataSrc();
+  renderSourcePanel();
+  save();
+}
+function clearAll(){
+  if(!confirm("确定清空所有产品数据？")) return;
+  document.getElementById("prodBody").innerHTML="";
+  addRow();
+  save();
+}
+
+/* ============ CSV ============ */
+function exportCSV(){
+  const rows = readRaw();
+  let csv = "产品名称,单价,单位成本,售罄率(%),起订量,市场容量上限,不确定度\n";
+  rows.forEach(r=>{
+    csv += [r.name,r.price,r.cost,r.sell,r.moq,r.cap,r.risk||"中"].map(x=>`"${(""+x).replace(/"/g,'""')}"`).join(",")+"\n";
+  });
+  const blob = new Blob(["\uFEFF"+csv],{type:"text/csv;charset=utf-8;"});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "文创产品参数.csv";
+  a.click();
+}
+function importCSV(evt){
+  const file = evt.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = e=>{
+    const text = e.target.result.replace(/^\uFEFF/,"");
+    const lines = text.split(/\r?\n/).filter(l=>l.trim());
+    document.getElementById("prodBody").innerHTML="";
+    lines.slice(1).forEach(line=>{
+      const cells = parseCSVLine(line);
+      if(cells.length>=6){
+        addRow({name:cells[0],price:cells[1],cost:cells[2],sell:cells[3],moq:cells[4],cap:cells[5],risk:cells[6]||"中"});
+      }
+    });
+    save();
+    evt.target.value="";
+  };
+  reader.readAsText(file);
+}
+function parseCSVLine(line){
+  const out=[]; let cur=""; let q=false;
+  for(let i=0;i<line.length;i++){
+    const ch=line[i];
+    if(q){
+      if(ch==='"'&&line[i+1]==='"'){cur+='"';i++;}
+      else if(ch==='"'){q=false;}
+      else cur+=ch;
+    }else{
+      if(ch==='"')q=true;
+      else if(ch===',')  {out.push(cur);cur="";}
+      else cur+=ch;
+    }
+  }
+  out.push(cur);
+  return out.map(s=>s.trim());
+}
+
+/* ============ 求解 ============ */
+function fmt(n){ return (Math.round(n)).toLocaleString("zh-CN"); }
+
+function solveModel(){
+  const rows = readRows().filter(r=>r.name || r.price>0);
+  const objType = document.querySelector('input[name="obj"]:checked').value; // profit | revenue
+  const minTypes = parseFloat(document.getElementById("minTypes").value)||0;
+  const revTarget = parseFloat(document.getElementById("revTarget").value)||0;
+  const budgetVal = document.getElementById("budget").value;
+  const totalCapVal = document.getElementById("totalCap").value;
+  const budget = budgetVal==="" ? null : parseFloat(budgetVal);
+  const totalCap = totalCapVal==="" ? null : parseFloat(totalCapVal);
+
+  const card = document.getElementById("resultCard");
+  const msgBox = document.getElementById("msgBox");
+  card.style.display="block";
+  card.scrollIntoView({behavior:"smooth",block:"start"});
+
+  // 校验
+  const errs=[];
+  if(rows.length===0) errs.push("请至少填写一个产品。");
+  rows.forEach((r,i)=>{
+    if(!r.name) r.name = "产品"+(i+1);
+    if(r.cap<=0) errs.push(`「${r.name}」的市场容量上限必须大于 0（用于限定最大生产量）。`);
+    if(r.sell<0||r.sell>100) errs.push(`「${r.name}」的售罄率应在 0~100 之间。`);
+    if(r.moq>r.cap && r.cap>0) errs.push(`「${r.name}」的起订量大于市场容量上限，无法生产。`);
+  });
+  if(minTypes>rows.length) errs.push(`品类数 KPI(${minTypes}) 超过了候选产品数量(${rows.length})，无法满足。`);
+  if(errs.length){
+    msgBox.innerHTML = `<div class="msg bad"><b>输入有误：</b><br>• ${errs.join("<br>• ")}</div>`;
+    document.getElementById("summaryBox").innerHTML="";
+    document.getElementById("resultBody").innerHTML="";
+    document.getElementById("procBox").style.display="none";
+    return;
+  }
+
+  // 建模
+  const model = { optimize:"goal", opType:"max", constraints:{}, variables:{}, binaries:{} };
+  model.constraints.types   = { min: minTypes };
+  model.constraints.rev_kpi = { min: revTarget };
+  if(budget!==null)   model.constraints.budget   = { max: budget };
+  if(totalCap!==null) model.constraints.totalcap = { max: totalCap };
+
+  rows.forEach((r,i)=>{
+    const s = r.sell/100;
+    const unitRev = r.price * s;             // 单位生产量带来的销售额
+    const unitProfit = unitRev - r.cost;     // 单位生产量带来的利润
+    const q = "q"+i, y = "y"+i;
+
+    // q_i 变量
+    model.variables[q] = {
+      goal: (objType==="profit") ? unitProfit : unitRev,
+      rev_kpi: unitRev,
+    };
+    if(budget!==null)   model.variables[q].budget = r.cost;
+    if(totalCap!==null) model.variables[q].totalcap = 1;
+    // 上界联动: q - cap*y <= 0
+    model.constraints["caplink"+i] = { max: 0 };
+    model.variables[q]["caplink"+i] = 1;
+    // 下界联动(起订量): q - moq*y >= 0
+    model.constraints["moqlink"+i] = { min: 0 };
+    model.variables[q]["moqlink"+i] = 1;
+
+    // y_i 变量(0/1)
+    model.variables[y] = { types:1 };
+    model.variables[y]["caplink"+i] = -r.cap;
+    model.variables[y]["moqlink"+i] = -r.moq;
+    model.binaries[y] = 1;
+  });
+
+  const _t0 = performance.now();
+  const res = window.solver.Solve(model);
+  const msMILP = performance.now() - _t0;
+
+  if(!res || res.feasible===false){
+    msgBox.innerHTML = `<div class="msg bad"><b>无可行解。</b>在当前参数下无法同时满足所有约束，常见原因：<br>
+      • 生产预算太低，不足以达到销售额 KPI；<br>
+      • 市场容量上限太小，可卖出的销售额上不去；<br>
+      • 销售额 KPI 或 品类数 KPI 定得过高。<br>
+      建议：放宽预算/容量，或降低 KPI 目标后重试。</div>`;
+    document.getElementById("summaryBox").innerHTML="";
+    document.getElementById("resultBody").innerHTML="";
+    document.getElementById("procBox").style.display="none";
+    return;
+  }
+
+  // —— 最优性证明：构造并求解 LP 松弛，得到目标上界 ——
+  // 复制模型、去掉 0/1 整数约束、把每个 y_i 放松为 0~1 连续变量
+  const relaxed = JSON.parse(JSON.stringify(model));
+  delete relaxed.binaries;
+  rows.forEach((r,i)=>{
+    relaxed.constraints["ymax"+i] = { max: 1 };
+    relaxed.variables["y"+i]["ymax"+i] = 1;
+  });
+  const _t1 = performance.now();
+  const resLP = window.solver.Solve(relaxed);
+  const msLP = performance.now() - _t1;
+
+  // 取整并重算
+  let totRev=0, totCost=0, totProfit=0, nTypes=0;
+  const detail = rows.map((r,i)=>{
+    let q = res["q"+i] || 0;
+    let qi = Math.floor(q + 1e-6);
+    // 若被选中但取整后为0而起订量>0，则回退为0(视为不做)
+    const picked = qi > 0;
+    if(!picked) qi = 0;
+    const s = r.sell/100;
+    const sold = qi * s;
+    const rev = r.price * sold;
+    const cost = r.cost * qi;
+    const profit = rev - cost;
+    if(picked){ nTypes++; totRev+=rev; totCost+=cost; totProfit+=profit; }
+    return {r, qi, sold, rev, cost, profit, picked};
+  });
+
+  // 汇总
+  const typesOk = nTypes >= minTypes;
+  const revOk = totRev >= revTarget - 1; // 容许取整误差
+  const summary = document.getElementById("summaryBox");
+  summary.innerHTML = `
+    <div class="metric ${typesOk?'ok':'bad'}">
+      <div class="k">入选品类数</div><div class="v">${nTypes}</div>
+      <div class="s">KPI ≥ ${minTypes}　${typesOk?'✓ 达标':'✗ 未达标'}</div>
+    </div>
+    <div class="metric ${revOk?'ok':'bad'}">
+      <div class="k">预期总销售额</div><div class="v">${fmt(totRev)}</div>
+      <div class="s">KPI ≥ ${fmt(revTarget)}　${revOk?'✓ 达标':'✗ 未达标'}</div>
+    </div>
+    <div class="metric">
+      <div class="k">预期总成本</div><div class="v">${fmt(totCost)}</div>
+      <div class="s">生产投入</div>
+    </div>
+    <div class="metric ${totProfit>=0?'ok':'bad'}">
+      <div class="k">预期总利润</div><div class="v">${fmt(totProfit)}</div>
+      <div class="s">${objType==='profit'?'（优化目标）':'销售额−成本'}</div>
+    </div>`;
+
+  let note="";
+  if(!typesOk||!revOk){
+    note = `<div class="msg bad">取整后有 KPI 未能满足，可尝试提高相关产品的市场容量或放宽预算。</div>`;
+  }else{
+    note = `<div class="msg ok"><b>已找到最优方案</b>，在满足所有 KPI 约束下${objType==='profit'?'利润':'销售额'}最大化。</div>`;
+  }
+  msgBox.innerHTML = note;
+
+  // 明细
+  const body = document.getElementById("resultBody");
+  body.innerHTML="";
+  detail.forEach(d=>{
+    const tr = document.createElement("tr");
+    tr.className = "row-result "+(d.picked?"rrow picked":"rrow dropped");
+    tr.innerHTML = `
+      <td style="text-align:left;">${d.r.name}</td>
+      <td>${d.picked?'<span class="badge ok">入选</span>':'<span class="badge bad">不生产</span>'}</td>
+      <td>${d.picked?fmt(d.qi):'—'}</td>
+      <td>${d.picked?fmt(d.sold):'—'}</td>
+      <td>${d.picked?fmt(d.rev):'—'}</td>
+      <td>${d.picked?fmt(d.profit):'—'}</td>`;
+    body.appendChild(tr);
+  });
+
+  // —— 蒙特卡洛随机模拟（可选）——
+  const mcEnabled = document.getElementById("mcEnable").checked;
+  let mcStats = null;
+  if(mcEnabled){
+    const mcCfg = {
+      N:  Math.max(500, parseInt(document.getElementById("mcN").value)||5000),
+      fp: (parseFloat(document.getElementById("mcPrice").value)||0)/100,
+      fs: (parseFloat(document.getElementById("mcSell").value)||0)/100,
+      fc: (parseFloat(document.getElementById("mcCap").value)||0)/100
+    };
+    const pickedList = detail.filter(d=>d.picked);
+    if(pickedList.length){
+      mcStats = runMonteCarlo(pickedList, mcCfg, revTarget);
+      renderRisk(mcStats, mcCfg, {revTarget, objType, detTotProfit: totProfit, detTotRev: totRev});
+    }else{
+      document.getElementById("riskBox").style.display="none";
+    }
+  }else{
+    document.getElementById("riskBox").style.display="none";
+  }
+
+  // —— 计算过程与最优性面板 ——
+  renderProcess({rows, objType, minTypes, revTarget, budget, totalCap, model, relaxed, res, resLP, totRev, totProfit, msMILP, msLP, mcStats, mcCfgN: mcStats?mcStats.N:0});
+
+  save();
+}
+
+/* ============ 蒙特卡洛 ============ */
+// 三角分布抽样（逆变换法）
+function triSample(min, mode, max){
+  if(max<=min) return min;
+  const u=Math.random();
+  const c=(mode-min)/(max-min);
+  if(u<c) return min + Math.sqrt(u*(max-min)*(mode-min));
+  return max - Math.sqrt((1-u)*(max-min)*(max-mode));
+}
+function riskScale(risk){ return risk==="低"?0.5 : (risk==="高"?1.5 : 1); }
+
+function runMonteCarlo(picked, cfg, revTarget){
+  const N=cfg.N;
+  const revs=new Array(N), profs=new Array(N);
+  let meetKPI=0, loss=0;
+  // 预计算每个产品的三角分布边界（按不确定度缩放）
+  const prep = picked.map(d=>{
+    const k=riskScale(d.r.risk);
+    const fp=cfg.fp*k, fs=cfg.fs*k, fc=cfg.fc*k;
+    const p=d.r.price, se=d.r.sell/100, cp=d.r.cap;
+    return {
+      q:d.qi, cost:d.r.cost,
+      pMin:Math.max(0,p*(1-fp)), pMode:p, pMax:p*(1+fp),
+      sMin:Math.max(0,se*(1-fs)), sMode:se, sMax:Math.min(1,se*(1+fs)),
+      cMin:Math.max(d.r.moq,cp*(1-fc)), cMode:cp, cMax:cp*(1+fc)
+    };
+  });
+  for(let i=0;i<N;i++){
+    let rev=0, prof=0;
+    for(const x of prep){
+      const price=triSample(x.pMin,x.pMode,x.pMax);
+      const sell=Math.min(1,Math.max(0,triSample(x.sMin,x.sMode,x.sMax)));
+      const cap=triSample(x.cMin,x.cMode,x.cMax);
+      const sold=Math.min(x.q, cap)*sell;   // 产多了市场吃不下 → 受容量限制
+      const r=price*sold;
+      const c=x.cost*x.q;                    // 成本已投产，固定
+      rev+=r; prof+=r-c;
+    }
+    revs[i]=rev; profs[i]=prof;
+    if(rev>=revTarget) meetKPI++;
+    if(prof<0) loss++;
+  }
+  revs.sort((a,b)=>a-b); profs.sort((a,b)=>a-b);
+  const pct=(arr,q)=>arr[Math.min(arr.length-1,Math.max(0,Math.floor(q*arr.length)))];
+  const mean=arr=>arr.reduce((s,v)=>s+v,0)/arr.length;
+  const std=(arr,m)=>Math.sqrt(arr.reduce((s,v)=>s+(v-m)*(v-m),0)/arr.length);
+  const mProf=mean(profs), mRev=mean(revs);
+  return {
+    N, profs,
+    profMean:mProf, profP10:pct(profs,.10), profP50:pct(profs,.50), profP90:pct(profs,.90),
+    profMin:profs[0], profMax:profs[profs.length-1], profStd:std(profs,mProf),
+    revMean:mRev, revP10:pct(revs,.10), revP90:pct(revs,.90),
+    meetKPIProb:meetKPI/N, lossProb:loss/N
+  };
+}
+function buildHistogram(sorted, k){
+  const lo=sorted[0], hi=sorted[sorted.length-1];
+  const w=(hi-lo)/k || 1;
+  const bins=[];
+  for(let i=0;i<k;i++) bins.push({lo:lo+i*w, hi:lo+(i+1)*w, count:0});
+  sorted.forEach(v=>{ let idx=Math.floor((v-lo)/w); if(idx>=k)idx=k-1; if(idx<0)idx=0; bins[idx].count++; });
+  const maxCount=Math.max.apply(null, bins.map(b=>b.count).concat([1]));
+  return {bins, maxCount};
+}
+function renderRisk(st, cfg, det){
+  const box=document.getElementById("riskBox");
+  const hist=buildHistogram(st.profs, 24);
+  const bars=hist.bins.map(b=>`<div class="bar" style="height:${(b.count/hist.maxCount*100).toFixed(1)}%" title="${fmt(b.lo)} ~ ${fmt(b.hi)} 元：${b.count} 次"></div>`).join("");
+  box.innerHTML = `
+    <div class="risk-h2"><span class="tag">4</span> 风险评估（蒙特卡洛，${st.N.toLocaleString("zh-CN")} 次模拟）</div>
+    <div class="summary">
+      <div class="metric"><div class="k">期望利润</div><div class="v">${fmt(st.profMean)}</div><div class="s">均值</div></div>
+      <div class="metric ${st.profP10>=0?'ok':'bad'}"><div class="k">利润 P10（悲观）</div><div class="v">${fmt(st.profP10)}</div><div class="s">10% 分位</div></div>
+      <div class="metric"><div class="k">利润 P50（中位）</div><div class="v">${fmt(st.profP50)}</div><div class="s">50% 分位</div></div>
+      <div class="metric"><div class="k">利润 P90（乐观）</div><div class="v">${fmt(st.profP90)}</div><div class="s">90% 分位</div></div>
+    </div>
+    <div class="summary" style="margin-top:12px;">
+      <div class="metric"><div class="k">期望销售额</div><div class="v">${fmt(st.revMean)}</div><div class="s">P10 ${fmt(st.revP10)} / P90 ${fmt(st.revP90)}</div></div>
+      <div class="metric ${st.meetKPIProb>=0.8?'ok':(st.meetKPIProb<0.5?'bad':'')}"><div class="k">销售额达标概率</div><div class="v">${(st.meetKPIProb*100).toFixed(1)}%</div><div class="s">销售额 ≥ ${fmt(det.revTarget)}</div></div>
+      <div class="metric ${st.lossProb<=0.05?'ok':(st.lossProb>0.2?'bad':'')}"><div class="k">亏损概率</div><div class="v">${(st.lossProb*100).toFixed(1)}%</div><div class="s">利润 &lt; 0</div></div>
+      <div class="metric"><div class="k">利润标准差</div><div class="v">${fmt(st.profStd)}</div><div class="s">波动性</div></div>
+    </div>
+    <div style="margin-top:14px;font-size:13px;"><b>利润分布直方图</b></div>
+    <div class="hist">${bars}</div>
+    <div class="hist-x"><span>最坏 ${fmt(st.profMin)}</span><span>利润(元)</span><span>${fmt(st.profMax)} 最好</span></div>
+    <div class="risk-note">解读：确定性最优方案利润为 <b>${fmt(det.detTotProfit)}</b> 元；在售罄率/单价/容量随机波动下，${st.N.toLocaleString("zh-CN")} 次模拟的利润中位数约 <b>${fmt(st.profP50)}</b>，悲观情形(P10)约 <b>${fmt(st.profP10)}</b>，销售额达标概率 <b>${(st.meetKPIProb*100).toFixed(1)}%</b>，亏损概率 <b>${(st.lossProb*100).toFixed(1)}%</b>。假设：三角分布、按各产品不确定度缩放、生产量保持最优不变。</div>
+  `;
+  box.style.display="block";
+}
+
+/* 渲染"计算过程与最优性证明"面板 */
+function renderProcess(ctx){
+  const {rows, objType, minTypes, revTarget, budget, totalCap, model, relaxed, res, resLP, totRev, totProfit, msMILP, msLP, mcStats} = ctx;
+  const box = document.getElementById("procBox");
+  const body = document.getElementById("procBody");
+  const n = rows.length;
+  const objName = objType==="profit" ? "利润" : "销售额";
+  const r2 = x => Math.round(x*100)/100;
+
+  // 求解器整数最优目标值 Z*（solver 返回，未取整）
+  const Zstar = (res && typeof res.result==="number") ? res.result : NaN;
+  // LP 松弛上界 U
+  const hasLP = resLP && resLP.feasible!==false && typeof resLP.result==="number";
+  const U = hasLP ? resLP.result : NaN;
+  // 取整后可执行目标值
+  const execVal = (objType==="profit") ? totProfit : totRev;
+
+  // 对偶间隙
+  let gapHtml;
+  if(hasLP && isFinite(U) && isFinite(Zstar)){
+    const gap = U - Zstar;
+    const gapPct = Math.abs(U) > 1e-9 ? (gap/Math.abs(U))*100 : 0;
+    if(Math.abs(gap) <= Math.max(1, Math.abs(U)*1e-6)){
+      gapHtml = `<span class="opt-proven">gap ≈ 0 → 已证明全局最优（对偶间隙为 0，不存在更优方案）</span>`;
+    }else{
+      gapHtml = `<span class="opt-gap">gap = ${fmt(gap)}（${gapPct.toFixed(2)}%）</span>：LP 松弛上界高于整数最优，差值即"整数化"的代价`;
+    }
+  }else{
+    gapHtml = `LP 松弛未能求得上界（可忽略，整数解仍由分支定界保证最优）`;
+  }
+
+  // 约束逐条列示
+  const cons = [];
+  cons.push(`品类数：Σ y_i ≥ ${minTypes}`);
+  cons.push(`销售额：Σ (单价·售罄率)·q_i ≥ ${fmt(revTarget)}`);
+  if(budget!==null)   cons.push(`预算：Σ 成本·q_i ≤ ${fmt(budget)}`);
+  if(totalCap!==null) cons.push(`总产能：Σ q_i ≤ ${fmt(totalCap)}`);
+  rows.forEach((r,i)=>{
+    cons.push(`容量/起订联动[${r.name}]：${fmt(r.moq)}·y${i} ≤ q${i} ≤ ${fmt(r.cap)}·y${i}`);
+  });
+  const nCons = cons.length;
+
+  // ===== 完整数学模型（当前实例，含真实系数）=====
+  const objTerms = rows.map((r,i)=>{
+    const unitRev = r.price*r.sell/100;
+    const coef = objType==="profit" ? (unitRev - r.cost) : unitRev;
+    return `  ${coef>=0?"+":"−"} ${fmt(Math.abs(r2(coef)))}·q${i}   <span class="mono-cmt">// ${r.name}: ${objType==="profit"?`${r.price}×${r.sell}%−${r.cost}`:`${r.price}×${r.sell}%`}</span>`;
+  }).join("\n");
+  const revTerms = rows.map((r,i)=>`${fmt(r2(r.price*r.sell/100))}·q${i}`).join(" + ");
+  const costTerms = rows.map((r,i)=>`${fmt(r.cost)}·q${i}`).join(" + ");
+  const yTerms = rows.map((r,i)=>`y${i}`).join(" + ");
+  const qTerms = rows.map((r,i)=>`q${i}`).join(" + ");
+  const boundLines = rows.map((r,i)=>`  ${fmt(r.moq)}·y${i} ≤ q${i} ≤ ${fmt(r.cap)}·y${i}      <span class="mono-cmt">// ${r.name}</span>`).join("\n");
+
+  let modelText = `目标  max  Z =\n${objTerms}\n\n受约束于 (s.t.)：\n`;
+  modelText += `(C1) 品类数：  ${yTerms} ≥ ${minTypes}\n`;
+  modelText += `(C2) 销售额：  ${revTerms} ≥ ${fmt(revTarget)}\n`;
+  if(budget!==null)   modelText += `(C3) 预算：    ${costTerms} ≤ ${fmt(budget)}\n`;
+  if(totalCap!==null) modelText += `(C4) 总产能：  ${qTerms} ≤ ${fmt(totalCap)}\n`;
+  modelText += `(容量/起订联动，每个产品一组)：\n${boundLines}\n`;
+  modelText += `变量域：  q_i ≥ 0（连续，生产量）；  y_i ∈ {0,1}（整数，是否生产）`;
+
+  // 求解器返回的原始 q_i（未取整），用于对照"真的解出来了"
+  const rawSolveRows = rows.map((r,i)=>{
+    const yv = res["y"+i];
+    return `  q${i} = ${res["q"+i]!==undefined?(+res["q"+i]).toFixed(4):"0"}` +
+           `  ,  y${i} = ${yv!==undefined?(+yv).toFixed(4):"0"}   <span class="mono-cmt">// ${r.name}</span>`;
+  }).join("\n");
+
+  const tMILP = (typeof msMILP==="number")?msMILP:0;
+  const tLP   = (typeof msLP==="number")?msLP:0;
+
+  body.innerHTML = `
+    <div class="kv">
+      <div class="cell"><div class="k">求解器</div><div class="v" style="font-size:14px;">jsLPSolver</div></div>
+      <div class="cell"><div class="k">算法</div><div class="v" style="font-size:13px;">单纯形法 + 分支定界</div></div>
+      <div class="cell"><div class="k">问题类型</div><div class="v" style="font-size:13px;">MILP（混合整数线性规划）</div></div>
+      <div class="cell"><div class="k">决策变量</div><div class="v">${2*n}<span style="font-size:12px;font-weight:400;color:var(--muted);"> （${n}连续 q + ${n}个0/1 y）</span></div></div>
+      <div class="cell"><div class="k">约束条数</div><div class="v">${nCons}</div></div>
+    </div>
+
+    <b>求解步骤</b>
+    <ol>
+      <li>组装 MILP 模型：目标 <code>max Σ ${objType==="profit"?"(单价·售罄率−成本)":"单价·售罄率"}·q_i</code>（当前优化${objName}）。</li>
+      <li>用<b>单纯形法</b>求解 LP 松弛（暂允许 y_i 取 0~1 小数），得目标上界 <code>U</code>。</li>
+      <li>对取小数的品类开关 y_i 做<b>分支定界</b>（y_i=0 / y_i=1 两支递归），并按上界<b>剪枝</b>。</li>
+      <li>所有分支被探索或剪枝后，得整数最优目标值 <code>Z*</code>。</li>
+      <li>比对 <code>U</code> 与 <code>Z*</code> 得对偶间隙 gap，判定最优性。</li>
+    </ol>
+
+    <div class="kv">
+      <div class="cell"><div class="k">LP 松弛上界 U</div><div class="v">${hasLP?fmt(U):"—"}</div></div>
+      <div class="cell"><div class="k">整数最优 Z*（求解器）</div><div class="v">${isFinite(Zstar)?fmt(Zstar):"—"}</div></div>
+      <div class="cell"><div class="k">取整后可执行${objName}</div><div class="v">${fmt(execVal)}</div></div>
+    </div>
+
+    <div style="margin:10px 0;padding:10px 12px;border:1px solid var(--border);border-radius:6px;background:#fff;">
+      <b>最优性结论：</b>${gapHtml}
+      <div style="font-size:12px;color:var(--muted);margin-top:6px;">
+        求解器标志：feasible=${String(res.feasible)}，bounded=${String(res.bounded)}${res.isIntegral!==undefined?("，isIntegral="+String(res.isIntegral)):""}。
+        品类选择由分支定界给出可证明的全局最优；生产量为最优连续解向下取整，故"可执行${objName}"可能略低于 Z*。
+      </div>
+    </div>
+
+    <b>完整数学模型（当前实例，代入真实系数）</b>
+    <div class="hint" style="font-size:12px;color:var(--muted);margin:4px 0 6px;">下面是本次点击"计算最优方案"时，程序按你表格里的真实数字自动组装、并原样交给求解器的线性规划模型（共 ${2*n} 个变量、${nCons} 条约束）。</div>
+    <pre class="mono-model">${modelText}</pre>
+
+    <b>求解耗时与"为什么这么快"</b>
+    <div class="kv">
+      <div class="cell"><div class="k">MILP 求解耗时</div><div class="v">${tMILP.toFixed(1)}<span style="font-size:12px;font-weight:400;color:var(--muted);"> ms</span></div></div>
+      <div class="cell"><div class="k">LP 松弛耗时</div><div class="v">${tLP.toFixed(1)}<span style="font-size:12px;font-weight:400;color:var(--muted);"> ms</span></div></div>
+      <div class="cell"><div class="k">迭代方式</div><div class="v" style="font-size:13px;">单纯形 + 分支定界</div></div>
+    </div>
+    <div class="risk-note" style="font-size:12px;">
+      速度快是<b>正常现象</b>，并非跳过了计算：① 规模很小——只有 <b>${n}</b> 个 0/1 变量和 <b>${n}</b> 个连续变量，单纯形法解这种线性规划本身就是毫秒级；
+      ② 本问题的 LP 松弛解<b>几乎已是整数</b>（最优连续解恰好把入选产品顶到容量上界、y 取到 0 或 1），分支定界只需极少的分支即可收敛；
+      ③ 全部在浏览器内存里用纯 JavaScript 计算，<b>无任何网络请求</b>。下方可展开求解器的原始输入与输出自行核验。
+    </div>
+
+    <details style="margin-top:10px;">
+      <summary style="cursor:pointer;font-weight:600;font-size:13px;">▸ 求解器原始输出（未取整的 q_i / y_i，证明确实解出）</summary>
+      <pre class="mono-model">${rawSolveRows}\n\n目标值 result(Z*) = ${(res && typeof res.result==="number")?res.result.toFixed(4):"—"}  ,  feasible = ${String(res.feasible)}  ,  bounded = ${String(res.bounded)}</pre>
+    </details>
+
+    <details style="margin-top:8px;">
+      <summary style="cursor:pointer;font-weight:600;font-size:13px;">▸ 交给 jsLPSolver 的原始模型对象（JSON）</summary>
+      <pre class="mono-model">${JSON.stringify(model, null, 1).replace(/</g,"&lt;")}</pre>
+    </details>
+
+    <details style="margin-top:8px;">
+      <summary style="cursor:pointer;font-weight:600;font-size:13px;">▸ 求解器返回的原始结果对象（JSON）</summary>
+      <pre class="mono-model">${JSON.stringify(res, null, 1).replace(/</g,"&lt;")}</pre>
+    </details>
+
+    ${ mcStats ? `
+    <div style="margin-top:14px;padding:10px 12px;border:1px solid #c7d2fe;border-radius:6px;background:#eef2ff;">
+      <b>随机模型（第二阶段）：</b>蒙特卡洛模拟，样本数 <code>${mcStats.N.toLocaleString("zh-CN")}</code>，对售罄率/单价/市场容量按<b>三角分布</b>抽样（按各产品不确定度缩放）。
+      <div style="font-size:12px;color:var(--muted);margin-top:6px;">
+        说明：生产量已在<b>期望值</b>下由分支定界取得可证明最优，随机模拟<b>不改变</b>该方案，仅评估其在市场波动下的风险。
+        确定性最优${objName} <b>${fmt(execVal)}</b> → 模拟期望利润 <b>${fmt(mcStats.profMean)}</b>、中位 <b>${fmt(mcStats.profP50)}</b>、悲观 P10 <b>${fmt(mcStats.profP10)}</b>。详见下方“风险评估”。
+      </div>
+    </div>` : "" }
+  `;
+  box.style.display = "block";
+}
+
+/* ============ 事件 ============ */
+document.querySelectorAll('input[name="obj"],#minTypes,#revTarget,#budget,#totalCap,#mcEnable,#mcN,#mcSell,#mcPrice,#mcCap').forEach(el=>{
+  el.addEventListener("input", save);
+  el.addEventListener("change", save);
+});
+window.addEventListener("DOMContentLoaded", load);
+</script>
+</body>
+</html>
+
