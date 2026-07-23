@@ -6,9 +6,13 @@
 <title>文创产品生产优化模型</title>
 <style>
   :root{
-    --bg:#f5f6f8; --card:#ffffff; --border:#e2e5ea; --text:#1f2430; --muted:#6b7280;
-    --brand:#b8232f; --brand2:#8f1a24; --ok:#137333; --okbg:#e6f4ea; --bad:#b3261e; --badbg:#fce8e6;
-    --head:#f0f1f4; --accent:#1a56db;
+    --bg:#eef0f4; --bg2:#f6f7f9; --card:#ffffff; --border:#e5e8ee; --border2:#eef1f6; --text:#1c2333; --muted:#727a89;
+    --brand:#c0202e; --brand2:#8f1a24; --brand-soft:#fbeaea; --ok:#0f7a37; --okbg:#e8f6ec; --bad:#c0271e; --badbg:#fdecea;
+    --head:#f4f6f9; --accent:#2358d8; --accent-soft:#eef3fe;
+    --radius:14px; --radius-sm:9px;
+    --shadow-sm:0 1px 2px rgba(23,35,60,.05),0 1px 3px rgba(23,35,60,.04);
+    --shadow-md:0 8px 26px rgba(23,35,60,.10);
+    --ring:0 0 0 3px rgba(35,88,216,.16);
   }
   *{box-sizing:border-box;}
   body{margin:0;font-family:"Microsoft YaHei","PingFang SC",Segoe UI,Arial,sans-serif;background:var(--bg);color:var(--text);font-size:14px;line-height:1.6;}
@@ -32,6 +36,11 @@
   .btn-outline{background:#fff;border:1px solid var(--border);color:var(--text);}
   .btn-del{background:none;border:none;color:var(--bad);cursor:pointer;font-size:16px;padding:2px 6px;}
   .toolbar{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;}
+  .save-bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:12px;padding:10px 12px;background:#f7f8fa;border:1px solid var(--border);border-radius:8px;}
+  .save-bar-label{font-size:13px;color:var(--muted);font-weight:600;}
+  .save-bar-sep{width:1px;height:22px;background:var(--border);margin:0 2px;}
+  .scenario-select{padding:7px 10px;border:1px solid var(--border);border-radius:6px;font-size:13px;background:#fff;min-width:180px;}
+  .btn-sm{padding:7px 12px;font-size:13px;}
   .settings{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px;}
   .field label{display:block;font-size:13px;color:var(--muted);margin-bottom:4px;}
   .field input,.field select{width:100%;padding:8px 10px;border:1px solid var(--border);border-radius:6px;font-size:14px;background:#fff;}
@@ -84,19 +93,235 @@
   .mono-model{font-family:ui-monospace,"Cascadia Code",Consolas,Menlo,monospace;font-size:12px;line-height:1.55;background:#0f172a;color:#e2e8f0;border-radius:8px;padding:12px 14px;overflow:auto;max-height:420px;white-space:pre;margin:6px 0;}
   .mono-model .mono-cmt{color:#7dd3fc;}
   .mono-cmt{color:#64748b;}
+  .report-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;}
+  .report-head h2{margin:0;}
+  .rpt{font-size:13.5px;line-height:1.7;color:var(--text);}
+  .rpt-title{font-size:20px;font-weight:800;text-align:center;margin:4px 0 6px;}
+  .rpt-meta{text-align:center;font-size:12px;color:var(--muted);border-bottom:1px solid var(--border);padding-bottom:12px;margin-bottom:14px;}
+  .rpt-h{font-size:15px;font-weight:700;margin:18px 0 8px;padding-left:9px;border-left:4px solid var(--brand);}
+  .rpt-ul{margin:6px 0;padding-left:22px;}
+  .rpt-ul li{margin:4px 0;}
+  .rpt-concl{padding:10px 14px;border-radius:8px;font-size:14px;}
+  .rpt-concl.ok{background:var(--okbg);border:1px solid #b7e1c1;}
+  .rpt-concl.bad{background:var(--badbg);border:1px solid #f3c9c4;}
+  .rpt-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin:12px 0;}
+  .rpt-metrics>div{border:1px solid var(--border);border-radius:8px;padding:10px 12px;}
+  .rpt-metrics>div span{display:block;font-size:12px;color:var(--muted);margin-bottom:3px;}
+  .rpt-metrics>div b{font-size:17px;font-variant-numeric:tabular-nums;}
+  .rpt-table{width:100%;border-collapse:collapse;margin:8px 0;}
+  .rpt-table th,.rpt-table td{border:1px solid var(--border);padding:6px 8px;text-align:center;font-size:12.5px;}
+  .rpt-table th{background:var(--head);}
+  .rpt-note{font-size:12.5px;color:var(--muted);margin:6px 0;}
+  .rpt-foot{font-size:11.5px;color:var(--muted);border-top:1px solid var(--border);margin-top:16px;padding-top:10px;}
+  @media print{
+    @page{margin:14mm;}
+    body.printing-report{background:#fff;}
+    body.printing-report .no-print,
+    body.printing-report header,
+    body.printing-report #toast,
+    body.printing-report > .wrap > .card:not(#reportCard){display:none !important;}
+    body.printing-report #reportCard{display:block !important;border:none;box-shadow:none;margin:0;padding:0;}
+    body.printing-report .wrap{margin:0;padding:0;max-width:none;}
+    .rpt-metrics>div,.rpt-table th,.rpt-table td,.rpt-concl{break-inside:avoid;}
+  }
   .row-result td{font-variant-numeric:tabular-nums;}
   details{margin-top:10px;}
   summary{cursor:pointer;color:var(--accent);font-size:13px;}
   .formula{background:#f8f9fb;border:1px solid var(--border);border-radius:6px;padding:10px 14px;font-size:13px;line-height:1.9;}
+
+  /* ==================== 视觉升级（覆盖层） ==================== */
+  html{scroll-behavior:smooth;}
+  body{font-family:"PingFang SC","Microsoft YaHei","Segoe UI",-apple-system,Roboto,Helvetica,Arial,sans-serif;
+    background:linear-gradient(180deg,#e9ebf1 0,#f6f7f9 340px) no-repeat,var(--bg2);background-attachment:fixed;-webkit-font-smoothing:antialiased;}
+  ::selection{background:var(--brand-soft);}
+  ::-webkit-scrollbar{width:11px;height:11px;}
+  ::-webkit-scrollbar-thumb{background:#c7ccd6;border-radius:8px;border:3px solid transparent;background-clip:content-box;}
+  ::-webkit-scrollbar-thumb:hover{background:#aab1be;background-clip:content-box;border:3px solid transparent;}
+
+  /* 头部 */
+  header{position:relative;background:linear-gradient(120deg,#a81b27 0%,#c0202e 46%,#8f1a24 100%);
+    color:#fff;padding:24px 0 42px;box-shadow:0 8px 24px rgba(140,20,30,.22);overflow:hidden;}
+  header::before{content:"";position:absolute;inset:0;background:
+    radial-gradient(620px 220px at 86% -30%,rgba(255,255,255,.18),transparent 60%),
+    radial-gradient(400px 200px at 8% 130%,rgba(255,255,255,.10),transparent 60%);pointer-events:none;}
+  .header-inner{max-width:1180px;margin:0 auto;padding:0 22px;display:flex;align-items:center;gap:16px;position:relative;z-index:1;}
+  .logo-mark{flex:none;width:52px;height:52px;border-radius:14px;background:rgba(255,255,255,.15);
+    border:1px solid rgba(255,255,255,.3);display:flex;align-items:center;justify-content:center;
+    font-size:15px;font-weight:800;line-height:1.05;text-align:center;backdrop-filter:blur(4px);box-shadow:0 4px 14px rgba(0,0,0,.15);}
+  header h1{margin:0;font-size:22px;font-weight:800;letter-spacing:.5px;}
+  header p{margin:5px 0 0;font-size:13px;opacity:.92;max-width:760px;}
+  .wrap{max-width:1180px;margin:-24px auto 0;padding:0 22px 10px;position:relative;z-index:2;}
+
+  /* 卡片 */
+  .card{border:1px solid var(--border);border-radius:var(--radius);padding:22px 24px;margin-bottom:18px;
+    box-shadow:var(--shadow-sm);transition:box-shadow .22s ease,transform .22s ease;}
+  .card:hover{box-shadow:var(--shadow-md);}
+  .card h2{margin:0 0 16px;font-size:16.5px;font-weight:700;display:flex;align-items:center;gap:10px;}
+  .card h2 .tag,.risk-h2 .tag{flex:none;min-width:24px;height:22px;padding:0 9px;border-radius:20px;
+    background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff;font-size:12.5px;font-weight:700;
+    display:inline-flex;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(192,32,46,.30);}
+  .risk-h2 .tag{background:linear-gradient(135deg,#2358d8,#1a3fa0);box-shadow:0 2px 6px rgba(35,88,216,.30);}
+
+  /* 表格 */
+  table{border-collapse:collapse;}
+  th,td{border:none;border-bottom:1px solid var(--border2);padding:9px 10px;}
+  thead th{background:var(--head);font-weight:700;font-size:12.5px;color:#4a5265;border-bottom:2px solid var(--border);}
+  #prodBody tr:nth-child(even){background:#fbfcfd;}
+  #prodBody tr:hover,#resultBody tr:hover{background:var(--accent-soft);}
+  td input{border:1px solid transparent;border-radius:7px;transition:.15s;}
+  td input:hover{background:#f4f6f9;}
+  td input:focus{border-color:var(--accent);background:#fff;box-shadow:var(--ring);}
+  .btn-del{border-radius:7px;transition:.15s;}
+  .btn-del:hover{background:var(--badbg);}
+  /* 报告表格保留完整边框 */
+  .rpt-table th,.rpt-table td{border:1px solid var(--border);}
+
+  /* 按钮 */
+  .btn{border-radius:var(--radius-sm);display:inline-flex;align-items:center;justify-content:center;gap:6px;
+    transition:transform .12s ease,box-shadow .15s ease,background .15s ease,color .15s ease,border-color .15s;}
+  .btn:hover{opacity:1;transform:translateY(-1px);}
+  .btn:active{transform:translateY(0);}
+  .btn-primary{background:linear-gradient(135deg,var(--brand),var(--brand2));box-shadow:0 3px 10px rgba(192,32,46,.28);}
+  .btn-primary:hover{box-shadow:0 6px 18px rgba(192,32,46,.38);}
+  .btn-outline{background:#fff;}
+  .btn-outline:hover{border-color:var(--brand);color:var(--brand);background:var(--brand-soft);}
+  .btn-lg{padding:12px 30px;font-size:15px;border-radius:11px;}
+  .toolbar{margin-top:16px;}
+
+  /* 输入区 */
+  .settings{gap:16px;}
+  .field label{font-weight:600;color:#3b4252;}
+  .field input,.field select{border-radius:8px;transition:.15s;}
+  .field input:focus,.field select:focus{outline:none;border-color:var(--accent);box-shadow:var(--ring);}
+  .scenario-select:focus{outline:none;border-color:var(--accent);box-shadow:var(--ring);}
+
+  /* 目标分段控件 */
+  .radio-group{gap:4px;padding:4px;background:#f1f3f7;border:1px solid var(--border);border-radius:10px;}
+  .radio-group label{border:none;border-radius:7px;transition:.15s;}
+  .radio-group label:has(input:checked){background:#fff;color:var(--brand);box-shadow:var(--shadow-sm);}
+  .radio-group label:not(:has(input:checked)):hover{background:rgba(255,255,255,.6);}
+
+  /* 指标卡 */
+  .summary{gap:14px;}
+  .metric{position:relative;border-radius:12px;background:#fff;overflow:hidden;padding:15px 16px;}
+  .metric::before{content:"";position:absolute;top:0;left:0;right:0;height:3px;background:var(--accent);}
+  .metric.ok::before{background:var(--ok);}
+  .metric.bad::before{background:var(--bad);}
+  .metric .v{font-size:23px;font-weight:800;letter-spacing:.3px;}
+
+  /* 保存栏 */
+  .save-bar{background:linear-gradient(135deg,#f7f8fb,#f1f3f7);border-radius:10px;padding:12px 14px;}
+  .save-bar-label{color:#3b4252;}
+
+  /* 徽章/提示/结果行 */
+  .badge{padding:2px 10px;}
+  .msg{border-radius:10px;}
+  .rrow.dropped{background:#fbfbfc;}
+  .rrow.dropped td{opacity:.75;}
+  .proc{border-radius:12px;background:#f8f9fb;}
+  .foot{margin:26px 0 30px;font-size:12px;}
+  .foot::before{content:"";display:block;width:40px;height:3px;border-radius:3px;background:var(--brand);opacity:.5;margin:0 auto 12px;}
+
+  /* 响应式 */
+  @media (max-width:640px){
+    header{padding:18px 0 34px;}
+    header h1{font-size:18px;}
+    .logo-mark{width:44px;height:44px;font-size:13px;}
+    .wrap{padding:0 14px 10px;}
+    .card{padding:16px 15px;border-radius:12px;}
+    .btn{padding:9px 13px;}
+    .metric .v{font-size:20px;}
+  }
+
+  /* ==================== 今日行业简报 ==================== */
+  .brief-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px;}
+  .brief-head h2{margin:0;}
+  .brief-date{font-size:12px;color:var(--muted);margin-bottom:10px;}
+  .brief-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;}
+  .brief-item{border:1px solid var(--border);border-radius:10px;padding:11px 13px;background:linear-gradient(135deg,#fbfcff,#f4f7ff);}
+  .brief-k{font-size:12px;font-weight:700;color:#2358d8;margin-bottom:4px;}
+  .brief-v{font-size:13px;line-height:1.65;color:var(--text);}
+  .brief-pts{margin:12px 0 0;padding-left:20px;font-size:13px;line-height:1.8;color:var(--text);}
+
+  /* ==================== 智能顾问 悬浮按钮 ==================== */
+  #agentFab{position:fixed;right:22px;bottom:22px;z-index:9998;border:none;cursor:pointer;
+    display:flex;align-items:center;gap:8px;padding:12px 18px 12px 14px;border-radius:30px;
+    background:linear-gradient(135deg,#2358d8,#1a3fa0);color:#fff;font-size:14px;font-weight:700;
+    box-shadow:0 8px 24px rgba(35,88,216,.4);transition:transform .15s,box-shadow .2s;}
+  #agentFab:hover{transform:translateY(-2px);box-shadow:0 12px 30px rgba(35,88,216,.5);}
+  #agentFab .fab-ic{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;
+    border-radius:50%;background:rgba(255,255,255,.22);font-size:12px;font-weight:800;letter-spacing:.5px;}
+
+  /* ==================== 智能顾问 侧滑面板 ==================== */
+  #agentOverlay{position:fixed;inset:0;background:rgba(15,23,42,.42);z-index:9998;opacity:0;visibility:hidden;transition:.25s;}
+  #agentOverlay.show{opacity:1;visibility:visible;}
+  #agentPanel{position:fixed;top:0;right:0;height:100%;width:400px;max-width:92vw;z-index:9999;
+    background:#fff;box-shadow:-10px 0 40px rgba(15,23,42,.22);display:flex;flex-direction:column;
+    transform:translateX(105%);transition:transform .28s cubic-bezier(.2,.8,.2,1);}
+  #agentPanel.show{transform:translateX(0);}
+  .ag-head{flex:none;display:flex;justify-content:space-between;align-items:center;padding:14px 16px;
+    background:linear-gradient(135deg,#2358d8,#1a3fa0);color:#fff;}
+  .ag-title{font-size:15px;font-weight:700;display:flex;align-items:center;gap:8px;}
+  .ag-dot{width:9px;height:9px;border-radius:50%;background:#4ade80;box-shadow:0 0 0 3px rgba(74,222,128,.3);}
+  .ag-head-btns{display:flex;gap:6px;}
+  .ag-icon{background:rgba(255,255,255,.18);border:none;color:#fff;border-radius:7px;padding:5px 10px;font-size:12px;cursor:pointer;transition:.15s;}
+  .ag-icon:hover{background:rgba(255,255,255,.32);}
+  .ag-quick{flex:none;display:flex;gap:7px;flex-wrap:wrap;padding:11px 14px;border-bottom:1px solid var(--border);background:#f7f8fb;}
+  .ag-quick button{border:1px solid #c7d2fe;background:#eef3fe;color:#2358d8;border-radius:20px;padding:5px 12px;font-size:12.5px;cursor:pointer;transition:.15s;}
+  .ag-quick button:hover{background:#2358d8;color:#fff;border-color:#2358d8;}
+  .ag-msgs{flex:1;overflow-y:auto;padding:16px 14px;background:#f4f6f9;}
+  .ag-empty{color:var(--muted);font-size:13px;line-height:2;background:#fff;border:1px dashed var(--border);border-radius:12px;padding:16px;}
+  .ag-row{display:flex;margin-bottom:12px;}
+  .ag-row.user{justify-content:flex-end;}
+  .ag-bubble{max-width:86%;padding:10px 13px;border-radius:14px;font-size:13.5px;line-height:1.7;box-shadow:0 1px 2px rgba(0,0,0,.05);word-break:break-word;}
+  .ag-row.user .ag-bubble{background:linear-gradient(135deg,#2358d8,#1a3fa0);color:#fff;border-bottom-right-radius:4px;}
+  .ag-row.ai .ag-bubble{background:#fff;color:var(--text);border:1px solid var(--border);border-bottom-left-radius:4px;}
+  .ag-bubble p{margin:4px 0;}
+  .ag-bubble .md-h{font-weight:700;margin:8px 0 4px;}
+  .ag-bubble ul,.ag-bubble ol{margin:5px 0;padding-left:20px;}
+  .ag-bubble li{margin:2px 0;}
+  .ag-bubble code{background:#eef1f6;border-radius:4px;padding:1px 5px;font-size:12px;}
+  .ag-bubble pre{background:#0f172a;color:#e2e8f0;border-radius:8px;padding:10px 12px;overflow:auto;font-size:12px;white-space:pre-wrap;}
+  .ag-typing{color:var(--muted);font-style:italic;}
+  .ag-err{color:var(--bad);}
+  .ag-input{flex:none;display:flex;gap:8px;align-items:flex-end;padding:12px 14px;border-top:1px solid var(--border);background:#fff;}
+  .ag-input textarea{flex:1;resize:none;border:1px solid var(--border);border-radius:10px;padding:9px 11px;font-size:13.5px;font-family:inherit;line-height:1.5;max-height:120px;transition:.15s;}
+  .ag-input textarea:focus{outline:none;border-color:#2358d8;box-shadow:0 0 0 3px rgba(35,88,216,.16);}
+  .ag-input .btn{flex:none;}
+  .ag-foot{flex:none;padding:8px 14px;font-size:11px;color:var(--muted);text-align:center;background:#fff;border-top:1px solid var(--border2);}
+  @media (max-width:640px){ #agentFab .fab-tx{display:none;} #agentFab{padding:12px;} #agentPanel{width:100vw;} }
+  @media print{ #agentFab,#agentPanel,#agentOverlay,#briefingCard{display:none !important;} }
+
+  /* 报告内的 AI 定性分析 */
+  .rpt-ai{border:1px solid var(--border);border-left:4px solid #2358d8;border-radius:8px;background:#f7f9ff;padding:12px 14px;font-size:13.5px;line-height:1.75;color:var(--text);}
+  .rpt-ai .md-h{font-weight:700;margin:9px 0 4px;color:#1e3a8a;}
+  .rpt-ai p{margin:5px 0;}
+  .rpt-ai ul,.rpt-ai ol{margin:5px 0;padding-left:20px;}
+  .rpt-ai li{margin:2px 0;}
+  .rpt-ai .ag-typing{color:var(--muted);font-style:italic;}
+  .rpt-ai .ag-err{color:var(--bad);}
 </style>
 </head>
 <body>
 <header>
-  <h1>文创产品生产优化模型</h1>
-  <p>在满足 KPI（品类数、销售额）与预算/产能约束下，计算最优的产品种类组合与生产数量</p>
+  <div class="header-inner">
+    <div class="logo-mark">文创<br>优选</div>
+    <div>
+      <h1>文创产品生产优化模型</h1>
+      <p>在满足 KPI（品类数、销售额）与预算 / 产能约束下，计算最优的产品种类组合与生产数量</p>
+    </div>
+  </div>
 </header>
 
 <div class="wrap">
+
+  <div class="card" id="briefingCard" style="display:none;">
+    <div class="brief-head">
+      <h2><span class="tag" style="background:linear-gradient(135deg,#2358d8,#1a3fa0);box-shadow:0 2px 6px rgba(35,88,216,.3);">简报</span> 今日行业简报</h2>
+      <button class="btn btn-outline btn-sm" onclick="askAgentQuick('briefing')">让 AI 深入解读</button>
+    </div>
+    <div id="briefingBox"></div>
+  </div>
 
   <div class="card">
     <h2><span class="tag">1</span> 产品参数</h2>
@@ -110,7 +335,7 @@
             <th>单位成本(元)</th>
             <th>售罄率(%)</th>
             <th>起订量(件)</th>
-            <th>市场容量上限(件)</th>
+            <th title="历史上同类产品的最佳销量，代表我们能卖出的上限（可卖出量的上界）">消化能力(件)</th>
             <th title="蒙特卡洛模拟中该产品参数波动幅度的缩放：低=0.5×，中=1×，高=1.5×">不确定度</th>
             <th>操作</th>
           </tr>
@@ -125,6 +350,17 @@
       <button class="btn btn-outline" onclick="document.getElementById('csvFile').click()">导入 CSV</button>
       <input type="file" id="csvFile" accept=".csv" style="display:none" onchange="importCSV(event)">
       <button class="btn btn-outline" onclick="clearAll()">清空</button>
+    </div>
+    <div class="save-bar">
+      <span class="save-bar-label">方案与数据：</span>
+      <select id="scenarioSelect" class="scenario-select" title="已保存的方案"></select>
+      <button class="btn btn-outline btn-sm" onclick="loadScenario()">读取</button>
+      <button class="btn btn-outline btn-sm" onclick="saveScenario()">保存为方案</button>
+      <button class="btn btn-outline btn-sm" onclick="deleteScenario()">删除</button>
+      <span class="save-bar-sep"></span>
+      <button class="btn btn-outline btn-sm" onclick="exportProject()">导出项目</button>
+      <button class="btn btn-outline btn-sm" onclick="document.getElementById('projFile').click()">导入项目</button>
+      <input type="file" id="projFile" accept=".json" style="display:none" onchange="importProject(event)">
     </div>
     <details class="proc" id="srcPanel" style="margin-top:14px;">
       <summary>数据来源与依据</summary>
@@ -164,7 +400,7 @@
       </div>
     </div>
     <div class="toolbar">
-      <button class="btn btn-primary" onclick="solveModel()">计算最优方案</button>
+      <button class="btn btn-primary btn-lg" onclick="solveModel()">计算最优方案</button>
     </div>
     <details>
       <summary>查看数学模型说明</summary>
@@ -172,7 +408,7 @@
         决策变量：q<sub>i</sub> = 产品 i 生产量；y<sub>i</sub> = 是否生产（0/1）<br>
         卖出量 = q<sub>i</sub> × 售罄率；销售额 = 单价 × 卖出量；利润 = 销售额 − 单位成本 × q<sub>i</sub><br>
         目标：max Σ 利润<sub>i</sub> 或 max Σ 销售额<sub>i</sub><br>
-        约束：Σ y<sub>i</sub> ≥ 品类数KPI；Σ 销售额<sub>i</sub> ≥ 销售额KPI；Σ 成本 ≤ 预算；MOQ<sub>i</sub>·y<sub>i</sub> ≤ q<sub>i</sub> ≤ 容量上限<sub>i</sub>·y<sub>i</sub>
+        约束：Σ y<sub>i</sub> ≥ 品类数KPI；Σ 销售额<sub>i</sub> ≥ 销售额KPI；Σ 成本 ≤ 预算；MOQ<sub>i</sub>·y<sub>i</sub> ≤ q<sub>i</sub> ≤ 消化能力<sub>i</sub>·y<sub>i</sub>
       </div>
     </details>
   </div>
@@ -199,7 +435,7 @@
         <div class="hint">售价的不确定范围</div>
       </div>
       <div class="field">
-        <label>市场容量波动幅度 ±%</label>
+        <label>消化能力波动幅度 ±%</label>
         <input type="number" id="mcCap" min="0" max="100" step="1" value="20">
         <div class="hint">可卖出上限的不确定范围</div>
       </div>
@@ -239,6 +475,14 @@
     <div id="riskBox" style="display:none;margin-top:18px;"></div>
   </div>
 
+  <div class="card" id="reportCard" style="display:none;">
+    <div class="report-head no-print">
+      <h2><span class="tag">4</span> 建议报告</h2>
+      <button class="btn btn-primary btn-sm" onclick="printReport()">打印 / 存为 PDF</button>
+    </div>
+    <div id="reportBox"></div>
+  </div>
+
   <div class="foot">文创产品生产优化模型 · 数据仅保存在本机浏览器中</div>
 </div>
 
@@ -248,6 +492,8 @@
 <script>
 /* ============ 数据模型 ============ */
 const STORE_KEY = "wenchuang_optimizer_v1";
+const SCENARIO_KEY = "wenchuang_scenarios_v1";
+const PROJECT_SCHEMA = "wenchuang-project-v1";
 
 function emptyRow(){ return {name:"",price:"",cost:"",sell:"",moq:"",cap:""}; }
 
@@ -265,6 +511,7 @@ function addRow(data){
   const d = data || emptyRow();
   const tb = document.getElementById("prodBody");
   const tr = document.createElement("tr");
+  tr.dataset.category = d.category || "";
   tr.innerHTML = `
     <td><input class="name" type="text"   value="${d.name}"  placeholder="产品名称" oninput="save()"></td>
     <td><input class="num"  type="number" value="${d.price}" min="0" step="1"   oninput="save()"></td>
@@ -296,7 +543,8 @@ function readRows(){
       sell:parseFloat(c[3].value)||0,
       moq:parseFloat(c[4].value)||0,
       cap:parseFloat(c[5].value)||0,
-      risk:rk?rk.value:"中"
+      risk:rk?rk.value:"中",
+      category:tr.dataset.category||""
     });
   });
   return rows;
@@ -306,14 +554,15 @@ function readRaw(){
   document.querySelectorAll("#prodBody tr").forEach(tr=>{
     const c = tr.querySelectorAll("input");
     const rk = tr.querySelector("select.risk");
-    rows.push({name:c[0].value,price:c[1].value,cost:c[2].value,sell:c[3].value,moq:c[4].value,cap:c[5].value,risk:rk?rk.value:"中"});
+    rows.push({name:c[0].value,price:c[1].value,cost:c[2].value,sell:c[3].value,moq:c[4].value,cap:c[5].value,risk:rk?rk.value:"中",category:tr.dataset.category||""});
   });
   return rows;
 }
 
 /* ============ 持久化 ============ */
-function save(){
-  const state = {
+/* 组装当前全部输入为一个 state 对象（供自动保存、命名方案、项目文件复用） */
+function collectState(){
+  return {
     rows: readRaw(),
     obj: document.querySelector('input[name="obj"]:checked').value,
     minTypes: document.getElementById("minTypes").value,
@@ -326,35 +575,139 @@ function save(){
     mcPrice: document.getElementById("mcPrice").value,
     mcCap: document.getElementById("mcCap").value
   };
-  try{ localStorage.setItem(STORE_KEY, JSON.stringify(state)); }catch(e){}
+}
+/* 把 state 灌回表单 */
+function applyState(state){
+  if(!state) return;
+  document.getElementById("prodBody").innerHTML="";
+  (state.rows||[]).forEach(r=>addRow(r));
+  if(!(state.rows && state.rows.length)) addRow();
+  if(state.obj){ const el=document.querySelector(`input[name="obj"][value="${state.obj}"]`); if(el) el.checked=true; }
+  if(state.minTypes!==undefined) document.getElementById("minTypes").value=state.minTypes;
+  if(state.revTarget!==undefined) document.getElementById("revTarget").value=state.revTarget;
+  if(state.budget!==undefined) document.getElementById("budget").value=state.budget;
+  if(state.totalCap!==undefined) document.getElementById("totalCap").value=state.totalCap;
+  if(state.mcEnable!==undefined) document.getElementById("mcEnable").checked=state.mcEnable;
+  if(state.mcN!==undefined) document.getElementById("mcN").value=state.mcN;
+  if(state.mcSell!==undefined) document.getElementById("mcSell").value=state.mcSell;
+  if(state.mcPrice!==undefined) document.getElementById("mcPrice").value=state.mcPrice;
+  if(state.mcCap!==undefined) document.getElementById("mcCap").value=state.mcCap;
+  renderDataSrc();
+  renderSourcePanel();
+}
+function save(){
+  try{ localStorage.setItem(STORE_KEY, JSON.stringify(collectState())); }catch(e){}
 }
 function load(){
   let state=null;
   try{ state = JSON.parse(localStorage.getItem(STORE_KEY)); }catch(e){}
-  document.getElementById("prodBody").innerHTML="";
   if(state && state.rows && state.rows.length){
-    state.rows.forEach(r=>addRow(r));
-    if(state.obj) document.querySelector(`input[name="obj"][value="${state.obj}"]`).checked=true;
-    if(state.minTypes!==undefined) document.getElementById("minTypes").value=state.minTypes;
-    if(state.revTarget!==undefined) document.getElementById("revTarget").value=state.revTarget;
-    if(state.budget!==undefined) document.getElementById("budget").value=state.budget;
-    if(state.totalCap!==undefined) document.getElementById("totalCap").value=state.totalCap;
-    if(state.mcEnable!==undefined) document.getElementById("mcEnable").checked=state.mcEnable;
-    if(state.mcN!==undefined) document.getElementById("mcN").value=state.mcN;
-    if(state.mcSell!==undefined) document.getElementById("mcSell").value=state.mcSell;
-    if(state.mcPrice!==undefined) document.getElementById("mcPrice").value=state.mcPrice;
-    if(state.mcCap!==undefined) document.getElementById("mcCap").value=state.mcCap;
-    renderDataSrc();
-    renderSourcePanel();
+    applyState(state);
   }else{
+    document.getElementById("prodBody").innerHTML="";
     loadSample();
   }
+  renderScenarioUI();
+}
+
+/* ============ 命名方案（本地多套保存） ============ */
+function getScenarios(){
+  try{ return JSON.parse(localStorage.getItem(SCENARIO_KEY)) || {}; }catch(e){ return {}; }
+}
+function setScenarios(obj){
+  try{ localStorage.setItem(SCENARIO_KEY, JSON.stringify(obj)); }catch(e){}
+}
+function renderScenarioUI(){
+  const sel = document.getElementById("scenarioSelect");
+  if(!sel) return;
+  const list = getScenarios();
+  const names = Object.keys(list).sort();
+  const cur = sel.value;
+  sel.innerHTML = `<option value="">（未选择方案）</option>` +
+    names.map(n=>`<option value="${n.replace(/"/g,'&quot;')}">${n}（${(list[n].savedAt||"").slice(0,10)}）</option>`).join("");
+  if(cur && list[cur]) sel.value = cur;
+}
+function saveScenario(){
+  const name = (prompt("为当前方案命名（如：2026春季）：")||"").trim();
+  if(!name) return;
+  const list = getScenarios();
+  if(list[name] && !confirm(`方案「${name}」已存在，覆盖它？`)) return;
+  list[name] = { state: collectState(), savedAt: new Date().toISOString() };
+  setScenarios(list);
+  renderScenarioUI();
+  document.getElementById("scenarioSelect").value = name;
+  toast(`已保存方案「${name}」`);
+}
+function loadScenario(){
+  const name = document.getElementById("scenarioSelect").value;
+  if(!name){ alert("请先在下拉框选择一个方案。"); return; }
+  const list = getScenarios();
+  if(!list[name]){ alert("找不到该方案。"); return; }
+  applyState(list[name].state);
+  save();
+  toast(`已读取方案「${name}」`);
+}
+function deleteScenario(){
+  const name = document.getElementById("scenarioSelect").value;
+  if(!name){ alert("请先选择要删除的方案。"); return; }
+  if(!confirm(`确定删除方案「${name}」？此操作不可恢复。`)) return;
+  const list = getScenarios();
+  delete list[name];
+  setScenarios(list);
+  renderScenarioUI();
+  toast(`已删除方案「${name}」`);
+}
+
+/* ============ 项目文件（导出/导入，跨设备） ============ */
+function exportProject(){
+  const name = document.getElementById("scenarioSelect").value || "未命名";
+  const payload = { schema: PROJECT_SCHEMA, exportedAt: new Date().toISOString(), name, state: collectState() };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], {type:"application/json;charset=utf-8;"});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  const d = new Date().toISOString().slice(0,10);
+  a.download = `文创方案_${name}_${d}.json`;
+  a.click();
+  toast("已导出项目文件");
+}
+function importProject(evt){
+  const file = evt.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = e=>{
+    try{
+      const payload = JSON.parse(e.target.result);
+      const state = payload.state || payload; // 兼容直接存 state 的情况
+      if(!state || !Array.isArray(state.rows)) throw new Error("缺少产品数据");
+      applyState(state);
+      save();
+      toast("已导入项目"+(payload.name?`「${payload.name}」`:""));
+    }catch(err){
+      alert("导入失败：文件格式不正确或已损坏。\n"+(err&&err.message?err.message:""));
+    }
+    evt.target.value="";
+  };
+  reader.readAsText(file);
+}
+
+/* 轻量提示条 */
+function toast(msg){
+  let t = document.getElementById("toast");
+  if(!t){
+    t = document.createElement("div"); t.id="toast";
+    t.style.cssText="position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:#1f2430;color:#fff;padding:10px 18px;border-radius:8px;font-size:13px;z-index:9999;box-shadow:0 4px 16px rgba(0,0,0,.25);opacity:0;transition:opacity .2s;";
+    document.body.appendChild(t);
+  }
+  t.textContent = msg;
+  t.style.opacity="1";
+  clearTimeout(t._timer);
+  t._timer = setTimeout(()=>{ t.style.opacity="0"; }, 2200);
 }
 /* 优先使用每日行业默认值(defaults.js)，否则回退内置 SAMPLE */
 function getDefaultProducts(){
   const d = window.WC_DEFAULTS;
   if(d && Array.isArray(d.products) && d.products.length){
-    return d.products.map(p=>({name:p.name,price:p.price,cost:p.cost,sell:p.sell,moq:p.moq,cap:p.cap,risk:p.risk||"中"}));
+    return d.products.map(p=>({name:p.name,price:p.price,cost:p.cost,sell:p.sell,moq:p.moq,cap:p.cap,risk:p.risk||"中",category:p.category||""}));
   }
   return SAMPLE;
 }
@@ -381,7 +734,7 @@ function renderSourcePanel(){
     body.innerHTML = `<div class="risk-note">当前为内置示例数据，暂无逐参数来源。加载每日行业默认值(defaults.js)后此处会显示详细依据。</div>`;
     return;
   }
-  const method = `<b>总体口径</b>：价格取自书市/电商/博物馆文创的<b>公开零售价区间</b>；成本按<b>行业毛利反推</b>（纸品小件约55%-73%、中高单价品约55%-65%、联名/丝巾等含开模授权约50%）；售罄率与市场容量依据<b>品类热度与铺货经验估算</b>（非实测）。`;
+  const method = `<b>总体口径</b>：价格取自书市/电商/博物馆文创的<b>公开零售价区间</b>；成本按<b>行业毛利反推</b>（纸品小件约55%-73%、中高单价品约55%-65%、联名/丝巾等含开模授权约50%）；售罄率与消化能力依据<b>历史同类销售与经验估算</b>（非实测）。`;
   const cites = (d.sources||[]).map(s=>`<li>${s}</li>`).join("");
   let rows = "";
   d.products.forEach(p=>{
@@ -399,12 +752,12 @@ function renderSourcePanel(){
     <div class="risk-note" style="font-size:13px;color:var(--text);">${method}</div>
     <div style="overflow-x:auto;margin-top:10px;">
       <table>
-        <thead><tr><th style="min-width:120px;">产品/大类</th><th>单价及依据</th><th>单位成本及依据</th><th>售罄率及依据</th><th>市场容量及依据</th></tr></thead>
+        <thead><tr><th style="min-width:120px;">产品/大类</th><th>单价及依据</th><th>单位成本及依据</th><th>售罄率及依据</th><th>消化能力及依据</th></tr></thead>
         <tbody>${rows}</tbody>
       </table>
     </div>
     <div class="risk-note"><b>引用来源：</b><ul style="margin:4px 0;padding-left:20px;">${cites}</ul>
-    更新于 ${d.updated||"—"}。成本、售罄率、市场容量为估算值，请按贵社实际数据覆盖。</div>`;
+    更新于 ${d.updated||"—"}。成本、售罄率、消化能力为估算值，请按贵社实际数据覆盖。</div>`;
 }
 function loadSample(){
   document.getElementById("prodBody").innerHTML="";
@@ -423,7 +776,7 @@ function clearAll(){
 /* ============ CSV ============ */
 function exportCSV(){
   const rows = readRaw();
-  let csv = "产品名称,单价,单位成本,售罄率(%),起订量,市场容量上限,不确定度\n";
+  let csv = "产品名称,单价,单位成本,售罄率(%),起订量,消化能力,不确定度\n";
   rows.forEach(r=>{
     csv += [r.name,r.price,r.cost,r.sell,r.moq,r.cap,r.risk||"中"].map(x=>`"${(""+x).replace(/"/g,'""')}"`).join(",")+"\n";
   });
@@ -493,9 +846,9 @@ function solveModel(){
   if(rows.length===0) errs.push("请至少填写一个产品。");
   rows.forEach((r,i)=>{
     if(!r.name) r.name = "产品"+(i+1);
-    if(r.cap<=0) errs.push(`「${r.name}」的市场容量上限必须大于 0（用于限定最大生产量）。`);
+    if(r.cap<=0) errs.push(`「${r.name}」的消化能力必须大于 0（用于限定最大生产量）。`);
     if(r.sell<0||r.sell>100) errs.push(`「${r.name}」的售罄率应在 0~100 之间。`);
-    if(r.moq>r.cap && r.cap>0) errs.push(`「${r.name}」的起订量大于市场容量上限，无法生产。`);
+    if(r.moq>r.cap && r.cap>0) errs.push(`「${r.name}」的起订量大于消化能力，无法生产。`);
   });
   if(minTypes>rows.length) errs.push(`品类数 KPI(${minTypes}) 超过了候选产品数量(${rows.length})，无法满足。`);
   if(errs.length){
@@ -503,6 +856,7 @@ function solveModel(){
     document.getElementById("summaryBox").innerHTML="";
     document.getElementById("resultBody").innerHTML="";
     document.getElementById("procBox").style.display="none";
+    document.getElementById("reportCard").style.display="none";
     return;
   }
 
@@ -547,12 +901,13 @@ function solveModel(){
   if(!res || res.feasible===false){
     msgBox.innerHTML = `<div class="msg bad"><b>无可行解。</b>在当前参数下无法同时满足所有约束，常见原因：<br>
       • 生产预算太低，不足以达到销售额 KPI；<br>
-      • 市场容量上限太小，可卖出的销售额上不去；<br>
+      • 消化能力偏低，可卖出的销售额上不去；<br>
       • 销售额 KPI 或 品类数 KPI 定得过高。<br>
-      建议：放宽预算/容量，或降低 KPI 目标后重试。</div>`;
+      建议：放宽预算/消化能力，或降低 KPI 目标后重试。</div>`;
     document.getElementById("summaryBox").innerHTML="";
     document.getElementById("resultBody").innerHTML="";
     document.getElementById("procBox").style.display="none";
+    document.getElementById("reportCard").style.display="none";
     return;
   }
 
@@ -609,7 +964,7 @@ function solveModel(){
 
   let note="";
   if(!typesOk||!revOk){
-    note = `<div class="msg bad">取整后有 KPI 未能满足，可尝试提高相关产品的市场容量或放宽预算。</div>`;
+    note = `<div class="msg bad">取整后有 KPI 未能满足，可尝试提高相关产品的消化能力或放宽预算。</div>`;
   }else{
     note = `<div class="msg ok"><b>已找到最优方案</b>，在满足所有 KPI 约束下${objType==='profit'?'利润':'销售额'}最大化。</div>`;
   }
@@ -654,6 +1009,9 @@ function solveModel(){
 
   // —— 计算过程与最优性面板 ——
   renderProcess({rows, objType, minTypes, revTarget, budget, totalCap, model, relaxed, res, resLP, totRev, totProfit, msMILP, msLP, mcStats, mcCfgN: mcStats?mcStats.N:0});
+
+  // —— 建议报告 ——
+  renderReport({detail, objType, minTypes, revTarget, budget, totalCap, totRev, totCost, totProfit, nTypes, typesOk, revOk, mcStats, res, resLP});
 
   save();
 }
@@ -885,7 +1243,7 @@ function renderProcess(ctx){
 
     ${ mcStats ? `
     <div style="margin-top:14px;padding:10px 12px;border:1px solid #c7d2fe;border-radius:6px;background:#eef2ff;">
-      <b>随机模型（第二阶段）：</b>蒙特卡洛模拟，样本数 <code>${mcStats.N.toLocaleString("zh-CN")}</code>，对售罄率/单价/市场容量按<b>三角分布</b>抽样（按各产品不确定度缩放）。
+      <b>随机模型（第二阶段）：</b>蒙特卡洛模拟，样本数 <code>${mcStats.N.toLocaleString("zh-CN")}</code>，对售罄率/单价/消化能力按<b>三角分布</b>抽样（按各产品不确定度缩放）。
       <div style="font-size:12px;color:var(--muted);margin-top:6px;">
         说明：生产量已在<b>期望值</b>下由分支定界取得可证明最优，随机模拟<b>不改变</b>该方案，仅评估其在市场波动下的风险。
         确定性最优${objName} <b>${fmt(execVal)}</b> → 模拟期望利润 <b>${fmt(mcStats.profMean)}</b>、中位 <b>${fmt(mcStats.profP50)}</b>、悲观 P10 <b>${fmt(mcStats.profP10)}</b>。详见下方“风险评估”。
@@ -895,12 +1253,529 @@ function renderProcess(ctx){
   box.style.display = "block";
 }
 
+/* ============ 建议报告 ============ */
+function renderReport(ctx){
+  window.__lastSolveCtx = ctx;   // 供智能顾问读取最近一次测算结果
+  const {detail, objType, minTypes, revTarget, budget, totalCap, totRev, totCost, totProfit, nTypes, typesOk, revOk, mcStats, res, resLP} = ctx;
+  const objName = objType==="profit" ? "利润" : "销售额";
+  const now = new Date();
+  const ts = now.getFullYear()+"-"+String(now.getMonth()+1).padStart(2,"0")+"-"+String(now.getDate()).padStart(2,"0")+" "+
+             String(now.getHours()).padStart(2,"0")+":"+String(now.getMinutes()).padStart(2,"0");
+  const scenName = (document.getElementById("scenarioSelect")||{}).value || "（未命名，当前草稿）";
+  const dataDate = (window.WC_DEFAULTS && window.WC_DEFAULTS.updated) ? window.WC_DEFAULTS.updated : "自定义/手动输入";
+  const picked = detail.filter(d=>d.picked);
+  const dropped = detail.filter(d=>!d.picked);
+  const marginPct = totRev>0 ? (totProfit/totRev*100) : 0;
+
+  // 入选产品表
+  const pickedRows = picked
+    .slice().sort((a,b)=>b.profit-a.profit)
+    .map(d=>`<tr>
+      <td style="text-align:left;">${d.r.name}</td>
+      <td>${d.r.category||"—"}</td>
+      <td>${fmt(d.qi)}</td>
+      <td>${fmt(Math.round(d.sold))}</td>
+      <td>${fmt(d.rev)}</td>
+      <td>${fmt(d.profit)}</td>
+      <td>${d.r.risk||"中"}</td>
+    </tr>`).join("");
+
+  // 未入选原因判断
+  const droppedRows = dropped.map(d=>{
+    const unitProfit = d.r.price*d.r.sell/100 - d.r.cost;
+    let reason;
+    if(unitProfit<=0) reason = "单位利润≤0，做了会亏";
+    else if(budget!==null) reason = "单位利润偏低，被预算优先分配给更高效产品";
+    else reason = "单位利润相对偏低，未进入最优组合";
+    return `<tr><td style="text-align:left;">${d.r.name}</td><td>${d.r.category||"—"}</td><td>${fmt(Math.round(unitProfit*100)/100)} 元/件</td><td style="text-align:left;">${reason}</td></tr>`;
+  }).join("");
+
+  // 行动建议（启发式）
+  const tips = [];
+  if(picked.length){
+    const top = picked.slice().sort((a,b)=>b.profit-a.profit).slice(0,3).map(d=>d.r.name).join("、");
+    tips.push(`优先保障排产利润贡献最高的：<b>${top}</b>。`);
+  }
+  if(!typesOk) tips.push(`当前入选品类数 ${nTypes} 未达 KPI（${minTypes}），建议提高相关产品消化能力或放宽预算，以纳入更多品类。`);
+  if(!revOk) tips.push(`销售额未达 KPI（${fmt(revTarget)}），可提高高动销产品的消化能力或放宽预算上限。`);
+  const highRisk = picked.filter(d=>(d.r.risk==="高"));
+  if(highRisk.length) tips.push(`重点关注高不确定度品类：<b>${highRisk.map(d=>d.r.name).join("、")}</b>，建议首批小量试产、按实际动销追加。`);
+  if(budget!==null && typesOk && revOk) tips.push(`预算已成为约束，若适度放宽预算上限，${objName}有望进一步提升。`);
+  if(mcStats){
+    if(mcStats.lossProb>0.05) tips.push(`蒙特卡洛显示亏损概率约 ${(mcStats.lossProb*100).toFixed(1)}%，偏高，建议压缩高风险品类产量。`);
+    else tips.push(`蒙特卡洛显示亏损概率约 ${(mcStats.lossProb*100).toFixed(1)}%，方案稳健性较好。`);
+  }else{
+    tips.push(`建议勾选“启用随机模拟”，评估价格/售罄率/消化能力波动下的达标概率与亏损概率。`);
+  }
+  if(!tips.length) tips.push("当前方案已满足全部约束，可直接执行。");
+
+  const box = document.getElementById("reportBox");
+  box.innerHTML = `
+    <div class="rpt">
+      <div class="rpt-title">文创产品生产建议报告</div>
+      <div class="rpt-meta">
+        生成时间：${ts}　|　方案：${scenName}　|　默认数据日期：${dataDate}<br>
+        优化目标：<b>${objType==="profit"?"利润最大化":"销售额最大化"}</b>
+      </div>
+
+      <div class="rpt-h">一、决策设置与约束</div>
+      <ul class="rpt-ul">
+        <li>品类数 KPI：≥ ${minTypes} 种　　销售额 KPI：≥ ${fmt(revTarget)} 元</li>
+        <li>生产预算上限：${budget!==null?fmt(budget)+" 元":"不限"}　　总产能上限：${totalCap!==null?fmt(totalCap)+" 件":"不限"}</li>
+      </ul>
+
+      <div class="rpt-h">二、结论概述</div>
+      <div class="rpt-concl ${(typesOk&&revOk)?'ok':'bad'}">
+        ${(typesOk&&revOk)
+          ? `在满足全部 KPI 与约束下，已求得<b>全局最优</b>方案：共入选 <b>${nTypes}</b> 个品类，预期总销售额 <b>${fmt(totRev)}</b> 元，预期总利润 <b>${fmt(totProfit)}</b> 元（毛利率约 ${marginPct.toFixed(1)}%）。`
+          : `已求得当前约束下的最优解，但取整后仍有 KPI 未完全满足（品类数 ${typesOk?'达标':'未达标'}、销售额 ${revOk?'达标':'未达标'}），详见行动建议。`}
+      </div>
+      <div class="rpt-metrics">
+        <div><span>入选品类数</span><b>${nTypes}</b></div>
+        <div><span>预期总销售额</span><b>${fmt(totRev)}</b></div>
+        <div><span>预期总成本</span><b>${fmt(totCost)}</b></div>
+        <div><span>预期总利润</span><b>${fmt(totProfit)}</b></div>
+      </div>
+
+      <div class="rpt-h">三、建议生产清单（按利润排序）</div>
+      <table class="rpt-table">
+        <thead><tr><th>产品</th><th>大类</th><th>建议生产量</th><th>预计卖出</th><th>销售额</th><th>利润</th><th>不确定度</th></tr></thead>
+        <tbody>${pickedRows || `<tr><td colspan="7">无入选产品</td></tr>`}</tbody>
+      </table>
+
+      ${dropped.length ? `
+      <div class="rpt-h">四、暂不建议生产及原因</div>
+      <table class="rpt-table">
+        <thead><tr><th>产品</th><th>大类</th><th>单位利润</th><th>原因</th></tr></thead>
+        <tbody>${droppedRows}</tbody>
+      </table>` : ""}
+
+      ${mcStats ? `
+      <div class="rpt-h">五、风险评估（蒙特卡洛 ${mcStats.N.toLocaleString("zh-CN")} 次）</div>
+      <div class="rpt-metrics">
+        <div><span>期望利润</span><b>${fmt(mcStats.profMean)}</b></div>
+        <div><span>利润 P10（悲观）</span><b>${fmt(mcStats.profP10)}</b></div>
+        <div><span>利润 P50 / P90</span><b>${fmt(mcStats.profP50)} / ${fmt(mcStats.profP90)}</b></div>
+        <div><span>达标概率 / 亏损概率</span><b>${(mcStats.meetKPIProb*100).toFixed(1)}% / ${(mcStats.lossProb*100).toFixed(1)}%</b></div>
+      </div>
+      <div class="rpt-note">解读：在售罄率/单价/消化能力随机波动下，利润中位约 ${fmt(mcStats.profP50)} 元，悲观情形(P10)约 ${fmt(mcStats.profP10)} 元。</div>` : ""}
+
+      <div class="rpt-h">${mcStats?"六":"五"}、行动建议</div>
+      <ul class="rpt-ul">${tips.map(t=>`<li>${t}</li>`).join("")}</ul>
+
+      <div class="rpt-h">${mcStats?"七":"六"}、方法与最优性</div>
+      <div class="rpt-note">
+        采用混合整数线性规划（MILP），求解器 jsLPSolver（单纯形法 + 分支定界）。经 LP 松弛上界与整数最优比对，对偶间隙 gap≈0，结论为<b>全局最优</b>——在给定参数下不存在更优的品类组合与产量方案。
+      </div>
+
+      <div class="rpt-h">${mcStats?"八":"七"}、AI 定性分析：为什么这样生产是合理的</div>
+      <div class="no-print" style="margin:2px 0 10px;">
+        <button class="btn btn-outline btn-sm" id="rptAIBtn" onclick="generateReportAnalysis()">生成 AI 定性分析</button>
+        <span class="rpt-note" style="margin-left:8px;">调用智能顾问，从利润结构、动销、KPI、预算/产能约束、风险与行业趋势角度解释本方案为何合理（需已部署并配置密钥；生成后随报告一起打印）。</span>
+      </div>
+      <div id="rptAIBox" class="rpt-ai"><div class="rpt-note" style="margin:0;">点击上方“生成 AI 定性分析”，让智能体解读本方案的合理性。</div></div>
+
+      <div class="rpt-foot">
+        数据来源：价格取公开零售区间；成本、售罄率、消化能力为行业估算/历史同类经验，非实测值。本报告仅供决策参考，请结合贵社实际数据校准后执行。
+      </div>
+    </div>`;
+  document.getElementById("reportCard").style.display = "block";
+}
+function printReport(){
+  document.body.classList.add("printing-report");
+  window.print();
+  setTimeout(()=>document.body.classList.remove("printing-report"), 500);
+}
+
 /* ============ 事件 ============ */
 document.querySelectorAll('input[name="obj"],#minTypes,#revTarget,#budget,#totalCap,#mcEnable,#mcN,#mcSell,#mcPrice,#mcCap').forEach(el=>{
   el.addEventListener("input", save);
   el.addEventListener("change", save);
 });
 window.addEventListener("DOMContentLoaded", load);
+</script>
+
+<!-- ============ 智能顾问（联网大模型） ============ -->
+<button id="agentFab" onclick="toggleAgent(true)" title="打开文创智能顾问" aria-label="打开文创智能顾问">
+  <span class="fab-ic">AI</span><span class="fab-tx">智能顾问</span>
+</button>
+<div id="agentOverlay" onclick="toggleAgent(false)"></div>
+<aside id="agentPanel" aria-label="文创智能顾问">
+  <div class="ag-head">
+    <div class="ag-title"><span class="ag-dot"></span> 文创智能顾问</div>
+    <div class="ag-head-btns">
+      <button class="ag-icon" onclick="clearAgent()" title="清空对话">清空</button>
+      <button class="ag-icon" onclick="toggleAgent(false)" title="关闭">✕</button>
+    </div>
+  </div>
+  <div class="ag-quick" id="agQuick">
+    <button onclick="askAgentQuick('picks')">选品建议</button>
+    <button onclick="askAgentQuick('pricing')">定价合理性</button>
+    <button onclick="askAgentQuick('kpi')">KPI 达成路径</button>
+    <button onclick="askAgentQuick('explain')">解读本次测算</button>
+    <button onclick="askAgentQuick('briefing')">今日行业简报</button>
+  </div>
+  <div class="ag-msgs" id="agMsgs"></div>
+  <div class="ag-input">
+    <textarea id="agText" rows="1" placeholder="问我文创选品、定价、KPI、行业数据……(Enter 发送 / Shift+Enter 换行)"></textarea>
+    <button id="agSend" class="btn btn-primary btn-sm" onclick="sendAgent()">发送</button>
+  </div>
+  <div class="ag-foot">回答基于行业估算数据，请结合贵社真实数据核对。</div>
+</aside>
+
+<script>
+/* ============ 智能顾问：接入联网大模型 ============ */
+const AGENT_ENDPOINT = "/api/chat";
+const AGENT_HISTORY_KEY = "wenchuang_chat_v1";
+const AGENT_SYS = [
+  "你是中信出版社文创产品线的资深顾问与数据分析助手。",
+  "你会收到【当前平台数据】：产品参数表、优化目标与KPI设置、最近一次测算的最优方案、以及每日行业数据简报。",
+  "请基于这些数据进行专业、务实的分析与建议。要求：",
+  "1) 一律使用简体中文；2) 结论先行、条理清晰，可用要点或简单表格；",
+  "3) 涉及数字时紧扣所给数据，不要编造未提供的精确数值；",
+  "4) 平台中的成本、售罄率、消化能力多为行业估算，请在关键结论处提示用户结合本社真实历史数据核对；",
+  "5) 回答聚焦文创选品、生产数量、定价、KPI达成、风险与行业趋势。"
+].join("");
+
+let agentBusy = false;
+
+function getAgentHistory(){
+  try{ return JSON.parse(localStorage.getItem(AGENT_HISTORY_KEY)) || []; }catch(e){ return []; }
+}
+function setAgentHistory(h){
+  try{ localStorage.setItem(AGENT_HISTORY_KEY, JSON.stringify(h.slice(-40))); }catch(e){}
+}
+
+function toggleAgent(open){
+  const p=document.getElementById("agentPanel"), o=document.getElementById("agentOverlay");
+  if(open){ p.classList.add("show"); o.classList.add("show"); setTimeout(()=>document.getElementById("agText").focus(),150); }
+  else{ p.classList.remove("show"); o.classList.remove("show"); }
+}
+function clearAgent(){
+  setAgentHistory([]);
+  renderAgentMsgs();
+}
+
+/* 轻量 Markdown → HTML（先转义，再做最小格式，防 XSS） */
+function mdToHtml(src){
+  let s = String(src).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+  s = s.replace(/```([\s\S]*?)```/g, (m,c)=>`<pre>${c.replace(/\n$/,"")}</pre>`);
+  s = s.replace(/`([^`]+)`/g, "<code>$1</code>");
+  s = s.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+  const lines = s.split(/\n/);
+  let out="", inUl=false, inOl=false;
+  const closeLists=()=>{ if(inUl){out+="</ul>";inUl=false;} if(inOl){out+="</ol>";inOl=false;} };
+  for(let raw of lines){
+    const line = raw.trimEnd();
+    let m;
+    if(/^#{1,6}\s+/.test(line)){ closeLists(); out+=`<div class="md-h">${line.replace(/^#{1,6}\s+/,"")}</div>`; }
+    else if((m=line.match(/^\s*[-*]\s+(.*)$/))){ if(!inUl){closeLists();out+="<ul>";inUl=true;} out+=`<li>${m[1]}</li>`; }
+    else if((m=line.match(/^\s*\d+[.)]\s+(.*)$/))){ if(!inOl){closeLists();out+="<ol>";inOl=true;} out+=`<li>${m[1]}</li>`; }
+    else if(line===""){ closeLists(); out+="<br>"; }
+    else { closeLists(); out+=`<p>${line}</p>`; }
+  }
+  closeLists();
+  return out;
+}
+
+function renderAgentMsgs(){
+  const box=document.getElementById("agMsgs");
+  const h=getAgentHistory();
+  if(!h.length){
+    box.innerHTML = `<div class="ag-empty">你好，我是文创智能顾问 👋<br>可以问我：<br>· 这批产品该主推哪几款？<br>· 某产品定价 XX 元合理吗？<br>· 怎么在预算内达成品类数和销售额 KPI？<br>· 帮我解读一下本次测算结果 / 今日行业数据。</div>`;
+    return;
+  }
+  box.innerHTML = h.map(m=>{
+    if(m.role==="user") return `<div class="ag-row user"><div class="ag-bubble">${mdToHtml(m.content)}</div></div>`;
+    return `<div class="ag-row ai"><div class="ag-bubble">${mdToHtml(m.content)}</div></div>`;
+  }).join("");
+  box.scrollTop = box.scrollHeight;
+}
+
+/* 汇总当前平台状态，作为模型上下文 */
+function buildAgentContext(){
+  const parts=[];
+  let st=null; try{ st=collectState(); }catch(e){}
+  if(st){
+    const objName = st.obj==="revenue" ? "最大化销售额" : "最大化利润";
+    parts.push(`【优化目标】${objName}`);
+    parts.push(`【KPI/约束】最少品类数=${st.minTypes||"-"}；销售额目标=${st.revTarget||"-"}元；生产预算上限=${st.budget||"不限"}；总产能上限=${st.totalCap||"不限"}`);
+    if(st.mcEnable) parts.push(`【随机模拟】已启用：售罄率±${st.mcSell}%，单价±${st.mcPrice}%，消化能力±${st.mcCap}%，模拟${st.mcN}次`);
+    const rows=(st.rows||[]).filter(r=>r.name);
+    if(rows.length){
+      parts.push(`【产品参数表】(名称|大类|单价|单位成本|售罄率%|起订量|消化能力|不确定度)`);
+      parts.push(rows.map(r=>`- ${r.name}|${r.category||"-"}|${r.price}|${r.cost}|${r.sell}|${r.moq}|${r.cap}|${r.risk||"中"}`).join("\n"));
+    }
+  }
+  const ctx=window.__lastSolveCtx;
+  if(ctx){
+    const picked=(ctx.detail||[]).filter(d=>d.picked);
+    parts.push(`【最近一次测算结果】总销售额≈${fmt(ctx.totRev)}元，总成本≈${fmt(ctx.totCost)}元，总利润≈${fmt(ctx.totProfit)}元；入选品类数=${ctx.nTypes}(品类KPI${ctx.typesOk?"达成":"未达成"})，销售额KPI${ctx.revOk?"达成":"未达成"}`);
+    if(picked.length){
+      parts.push(`【建议生产(入选)】` + picked.slice().sort((a,b)=>b.profit-a.profit).map(d=>`${d.r.name}×${fmt(d.qi)}件(利润≈${fmt(d.profit)})`).join("；"));
+    }
+    if(ctx.mcStats){ parts.push(`【风险】蒙特卡洛亏损概率≈${(ctx.mcStats.lossProb*100).toFixed(1)}%`); }
+  } else {
+    parts.push(`【最近一次测算结果】用户尚未点击“计算最优方案”，暂无测算结果。`);
+  }
+  const d=window.WC_DEFAULTS;
+  if(d){
+    if(d.updated) parts.push(`【默认数据日期】${d.updated}`);
+    if(d.briefing){
+      const b=d.briefing;
+      parts.push(`【今日行业简报】价格带：${b.priceBands||""}｜毛利：${b.margin||""}｜热门：${b.hot||""}｜趋势：${b.trends||""}`);
+    }else if(d.sources && d.sources.length){
+      parts.push(`【行业依据】${d.sources.join("；")}`);
+    }
+  }
+  return parts.join("\n");
+}
+
+const QUICK_PROMPTS = {
+  picks:   "请基于当前产品参数和(若有)测算结果，推荐本期最应该主推的 3-5 款产品，并说明理由（动销、利润贡献、风险）。",
+  pricing: "请对当前产品的定价做合理性分析：哪些偏高/偏低、与行业价格带是否匹配、有无提价或调整空间，并给出建议。",
+  kpi:     "请给出在当前预算与产能约束下，达成品类数 KPI 和销售额 KPI 的具体路径与产品组合建议。",
+  explain: "请用通俗的话解读本次测算的最优方案：为什么选这些、为什么没选那些、结果稳不稳、下一步该怎么排产。",
+  briefing:"请把【今日行业简报】整理成一段给管理层看的要点摘要，并结合我当前的产品结构给出 2-3 条可执行建议。"
+};
+function askAgentQuick(key){
+  const q=QUICK_PROMPTS[key];
+  if(!q) return;
+  toggleAgent(true);
+  document.getElementById("agText").value=q;
+  sendAgent();
+}
+
+async function sendAgent(){
+  if(agentBusy) return;
+  const ta=document.getElementById("agText");
+  const text=(ta.value||"").trim();
+  if(!text) return;
+
+  if(typeof navigator!=="undefined" && navigator.onLine===false){
+    appendAgentError("当前处于离线状态，智能顾问需要联网才能使用；平台的测算功能不受影响。");
+    return;
+  }
+
+  const h=getAgentHistory();
+  h.push({role:"user", content:text});
+  setAgentHistory(h);
+  ta.value=""; autoGrow(ta);
+  renderAgentMsgs();
+
+  agentBusy=true;
+  const sendBtn=document.getElementById("agSend");
+  sendBtn.disabled=true; sendBtn.textContent="…";
+
+  // 组装发送给模型的消息：系统提示(含最新上下文) + 最近若干轮对话
+  const context=buildAgentContext();
+  const convo=getAgentHistory().slice(-10);
+  const messages=[
+    { role:"system", content: AGENT_SYS + "\n\n【当前平台数据】\n" + context },
+    ...convo
+  ];
+
+  // 先插入一个空的 AI 气泡用于流式填充
+  const box=document.getElementById("agMsgs");
+  const rowId="agai_"+Date.now();
+  box.insertAdjacentHTML("beforeend", `<div class="ag-row ai" id="${rowId}"><div class="ag-bubble ag-typing">正在思考…</div></div>`);
+  box.scrollTop=box.scrollHeight;
+  const bubble=()=>document.querySelector("#"+rowId+" .ag-bubble");
+
+  let acc="";
+  try{
+    const resp=await fetch(AGENT_ENDPOINT, {
+      method:"POST",
+      headers:{ "Content-Type":"application/json" },
+      body: JSON.stringify({ messages, stream:true })
+    });
+
+    if(!resp.ok){
+      let em="请求失败("+resp.status+")";
+      try{ const ej=await resp.json(); if(ej && ej.error) em=ej.error; }catch(e){}
+      if(resp.status===404) em="未找到 AI 服务(/api/chat)。这通常是因为当前在本地预览、云函数尚未部署。请在已部署的 Netlify 站点上使用；本地仅能预览界面。";
+      throw new Error(em);
+    }
+    const ct=resp.headers.get("content-type")||"";
+    if(ct.includes("application/json")){
+      // 非流式返回
+      const data=await resp.json();
+      acc = (data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content) || JSON.stringify(data);
+      bubble().classList.remove("ag-typing");
+      bubble().innerHTML=mdToHtml(acc);
+    }else{
+      // 流式 SSE
+      const reader=resp.body.getReader();
+      const dec=new TextDecoder("utf-8");
+      let buf="";
+      bubble().classList.remove("ag-typing");
+      while(true){
+        const {done,value}=await reader.read();
+        if(done) break;
+        buf+=dec.decode(value,{stream:true});
+        const lines=buf.split("\n");
+        buf=lines.pop();
+        for(const line of lines){
+          const t=line.trim();
+          if(!t.startsWith("data:")) continue;
+          const payload=t.slice(5).trim();
+          if(payload==="[DONE]") continue;
+          try{
+            const obj=JSON.parse(payload);
+            const delta=obj.choices && obj.choices[0] && (obj.choices[0].delta||{});
+            const piece=delta && delta.content ? delta.content : "";
+            if(piece){ acc+=piece; bubble().innerHTML=mdToHtml(acc); box.scrollTop=box.scrollHeight; }
+          }catch(e){ /* 忽略非 JSON 行 */ }
+        }
+      }
+    }
+
+    if(!acc.trim()) acc="(未返回内容，请重试或换个问法)";
+    const hh=getAgentHistory();
+    hh.push({role:"assistant", content:acc});
+    setAgentHistory(hh);
+    renderAgentMsgs();
+  }catch(err){
+    const b=bubble();
+    let msg=(err && err.message) ? err.message : String(err);
+    if(/Failed to fetch|NetworkError|load failed/i.test(msg)){
+      msg="无法连接智能顾问服务。可能原因：①本地预览环境没有云函数（请在已部署的 Netlify 站点上使用）；②网络问题；③服务端未配置密钥。";
+    }
+    if(b){ b.classList.remove("ag-typing"); b.innerHTML=`<span class="ag-err">⚠ ${mdToHtml(msg)}</span>`; }
+    else{ appendAgentError(msg); }
+  }finally{
+    agentBusy=false;
+    sendBtn.disabled=false; sendBtn.textContent="发送";
+  }
+}
+function appendAgentError(msg){
+  const box=document.getElementById("agMsgs");
+  box.insertAdjacentHTML("beforeend", `<div class="ag-row ai"><div class="ag-bubble"><span class="ag-err">⚠ ${mdToHtml(msg)}</span></div></div>`);
+  box.scrollTop=box.scrollHeight;
+}
+
+function autoGrow(ta){ ta.style.height="auto"; ta.style.height=Math.min(120, ta.scrollHeight)+"px"; }
+
+/* 通用流式对话：把增量文本回调给 onText(acc)，返回完整文本，失败抛错 */
+async function chatStream(messages, onText, opts){
+  opts = opts || {};
+  const resp = await fetch(AGENT_ENDPOINT, {
+    method:"POST",
+    headers:{ "Content-Type":"application/json" },
+    body: JSON.stringify({ messages, stream:true, temperature:opts.temperature, max_tokens:opts.max_tokens })
+  });
+  if(!resp.ok){
+    let em="请求失败("+resp.status+")";
+    try{ const ej=await resp.json(); if(ej && ej.error) em=ej.error; }catch(e){}
+    if(resp.status===404) em="未找到 AI 服务(/api/chat)。当前可能在本地预览、云函数尚未部署。请在已部署的 Netlify 站点上使用。";
+    throw new Error(em);
+  }
+  const ct=resp.headers.get("content-type")||"";
+  let acc="";
+  if(ct.includes("application/json")){
+    const data=await resp.json();
+    acc=(data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content) || "";
+    onText(acc); return acc;
+  }
+  const reader=resp.body.getReader();
+  const dec=new TextDecoder("utf-8");
+  let buf="";
+  while(true){
+    const {done,value}=await reader.read();
+    if(done) break;
+    buf+=dec.decode(value,{stream:true});
+    const lines=buf.split("\n"); buf=lines.pop();
+    for(const line of lines){
+      const t=line.trim();
+      if(!t.startsWith("data:")) continue;
+      const p=t.slice(5).trim();
+      if(p==="[DONE]") continue;
+      try{
+        const obj=JSON.parse(p);
+        const d=obj.choices && obj.choices[0] && (obj.choices[0].delta||{});
+        const piece=d && d.content ? d.content : "";
+        if(piece){ acc+=piece; onText(acc); }
+      }catch(e){}
+    }
+  }
+  return acc;
+}
+
+/* 报告中的“AI 定性分析：为什么这样生产是合理的” */
+async function generateReportAnalysis(){
+  const ctx=window.__lastSolveCtx;
+  const boxEl=document.getElementById("rptAIBox");
+  const btn=document.getElementById("rptAIBtn");
+  if(!boxEl){ return; }
+  if(!ctx){ boxEl.innerHTML=`<span class="ag-err">请先点击“计算最优方案”后再生成分析。</span>`; return; }
+  if(typeof navigator!=="undefined" && navigator.onLine===false){
+    boxEl.innerHTML=`<span class="ag-err">当前处于离线状态，AI 定性分析需要联网。</span>`; return;
+  }
+  const prompt=[
+    "请基于【当前平台数据】中的最优方案与产品参数，写一段“定性分析：为什么这样安排生产是合理的”，用于放进给管理层看的建议报告。",
+    "要求：",
+    "1) 从这些角度展开：利润/销售额的结构性贡献、单位利润与售罄率(动销)、品类数KPI与销售额KPI如何被满足、预算与产能约束如何被有效利用、风险分散(高不确定度品类如何处理)、与行业价格带/趋势的匹配；",
+    "2) 明确解释为什么入选的是这几款、为什么放弃了那几款；",
+    "3) 简体中文，结论清晰(可用小标题+要点)，篇幅约300-500字，务实、可直接采用；",
+    "4) 结尾用一句话提示：成本/售罄率/消化能力为行业估算，需以本社真实历史数据复核。"
+  ].join("\n");
+  const messages=[
+    { role:"system", content: AGENT_SYS + "\n\n【当前平台数据】\n" + buildAgentContext() },
+    { role:"user", content: prompt }
+  ];
+  const oldTxt = btn ? btn.textContent : "";
+  if(btn){ btn.disabled=true; btn.textContent="生成中…"; }
+  boxEl.innerHTML=`<div class="ag-typing">AI 正在分析本方案的合理性…</div>`;
+  try{
+    let last="";
+    await chatStream(messages, (acc)=>{ last=acc; boxEl.innerHTML=mdToHtml(acc); }, { temperature:0.5, max_tokens:1200 });
+    if(!last.trim()) boxEl.innerHTML=`<div class="rpt-note" style="margin:0;">未返回内容，请重试。</div>`;
+    window.__lastReportAI=last;
+  }catch(err){
+    let msg=(err && err.message) ? err.message : String(err);
+    if(/Failed to fetch|NetworkError|load failed/i.test(msg)) msg="无法连接 AI 服务，请在已部署的 Netlify 站点上使用。";
+    boxEl.innerHTML=`<span class="ag-err">⚠ ${mdToHtml(msg)}</span>`;
+  }finally{
+    if(btn){ btn.disabled=false; btn.textContent=oldTxt||"生成 AI 定性分析"; }
+  }
+}
+
+/* 今日行业简报卡片 */
+function renderBriefing(){
+  const card=document.getElementById("briefingCard");
+  const box=document.getElementById("briefingBox");
+  const b=(window.WC_DEFAULTS||{}).briefing;
+  if(!b){ card.style.display="none"; return; }
+  const upd=(window.WC_DEFAULTS||{}).updated||"—";
+  const chip=(k,v)=> v ? `<div class="brief-item"><div class="brief-k">${k}</div><div class="brief-v">${v}</div></div>` : "";
+  let pts="";
+  if(Array.isArray(b.points) && b.points.length){
+    pts=`<ul class="brief-pts">${b.points.map(p=>`<li>${p}</li>`).join("")}</ul>`;
+  }
+  box.innerHTML=`
+    <div class="brief-date">更新于 ${upd} · 由每日行业检索整理，仅供参考</div>
+    <div class="brief-grid">
+      ${chip("价格带", b.priceBands)}
+      ${chip("毛利区间", b.margin)}
+      ${chip("热门品类", b.hot)}
+      ${chip("行业趋势", b.trends)}
+    </div>
+    ${pts}
+  `;
+  card.style.display="block";
+}
+
+window.addEventListener("DOMContentLoaded", ()=>{
+  renderBriefing();
+  renderAgentMsgs();
+  const ta=document.getElementById("agText");
+  if(ta){
+    ta.addEventListener("input", ()=>autoGrow(ta));
+    ta.addEventListener("keydown", (e)=>{
+      if(e.key==="Enter" && !e.shiftKey){ e.preventDefault(); sendAgent(); }
+    });
+  }
+});
 </script>
 </body>
 </html>

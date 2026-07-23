@@ -1,0 +1,13 @@
+[build]
+  # 站点根目录即项目根（index.html 在根目录）
+  publish = "."
+  functions = "netlify/functions"
+
+[functions]
+  node_bundler = "esbuild"
+
+# 让前端可用简洁路径 /api/chat 调用云函数
+[[redirects]]
+  from = "/api/chat"
+  to = "/.netlify/functions/chat"
+  status = 200
